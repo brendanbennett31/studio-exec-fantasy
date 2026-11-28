@@ -1164,6 +1164,12 @@ function App(){
   useEffect(()=>{
     if(leagueCtx?.id) refreshDraftSession();
   },[leagueCtx?.id, leagueCtx?.draft_mode]);
+  // A draft that's still to come or under way: land in the Draft Room (once per visit).
+  const draftAutoTabRef=useRef(false);
+  useEffect(()=>{
+    if(draftAutoTabRef.current||PUBLIC_VIEW_MODE||!draftSession) return;
+    if(leagueCtx?.draft_mode==="live"&&draftSession.status!=="completed"){draftAutoTabRef.current=true;setTab("draft");}
+  },[draftSession?.status, leagueCtx?.draft_mode]);
 
   useEffect(()=>{
     async function loadData(){
@@ -1448,7 +1454,10 @@ function App(){
   // instead, since there's nothing live to watch yet.
   // Opt-in per league (leagues.weekend_picks_enabled, default false).
   const weekendTab = (leagueCtx?.weekend_picks_enabled) ? [{id:"weekend",label:"Weekend Picks"}] : [];
-  const draftTab = (leagueCtx?.draft_mode==="live"&&draftSession&&draftSession.status!=="setup") ? [{id:"draft",label:"Draft Room"}] : [];
+  // Live-draft leagues always have the Draft Room (lobby before the start, the auction during,
+  // the recap after). While the draft is still to come or under way it leads the tab bar.
+  const draftLive = !PUBLIC_VIEW_MODE && leagueCtx?.draft_mode==="live" && (!draftSession || draftSession.status!=="completed");
+  const draftTab = (!PUBLIC_VIEW_MODE && leagueCtx?.draft_mode==="live") ? [{id:"draft",label:draftLive?"● Draft Room":"Draft Room"}] : [];
   // A brand-new league with zero picks and no draft_mode chosen yet shows a
   // full-screen "how do you want to build this slate?" choice instead of
   // the normal tabs. Naturally stops applying the moment either a pick
@@ -1460,6 +1469,7 @@ function App(){
 
   // Experimental features get their own second bar (violet, "ALPHA" chip) so
   // everyone can tell at a glance they're still being playtested.
+  if(draftLive){const i=tabList.findIndex(t=>t.id==="draft");if(i>0)tabList.unshift(tabList.splice(i,1)[0]);}
   const alphaTabList=[...acqTab,...weekendTab];
   const mainTabs=useTabIndicator(tab,tabList.map(t=>t.id));
   const alphaTabs=useTabIndicator(tab,alphaTabList.map(t=>t.id));
@@ -1601,7 +1611,7 @@ function App(){
         {/* Endgame countdown banner - replaces "days left" tile concept */}
         {FINAL_RESULT?<SeasonFinalBanner data={data}/>:endgameActive&&<EndgameCountdownBanner theme={theme}/>}
 
-        <div style={{display:"grid",gridTemplateColumns:"repeat(4,1fr)",gap:6,margin:"8px 0 16px"}}>
+        {tab!=="draft"&&<div style={{display:"grid",gridTemplateColumns:"repeat(4,1fr)",gap:6,margin:"8px 0 16px"}}>
           {[{v:fmt(totalBO),l:"Combined BO"},{v:`${released}/${totalFilms}`,l:"Released"},{v:String(totalFilms-released),l:"Films Left"},{v:data.ranked.length?(DISPLAY[data.ranked[data.ranked.length-1].name]||data.ranked[data.ranked.length-1].name):"—",l:"Sacko"}].map((c,i)=>{
             const todayCount=films.filter(f=>isReleaseDay(f.release)).length;
             if(i===1) return <ReleasedTile key={i} released={released} totalFilms={totalFilms} todayCount={todayCount} theme={theme}/>;
@@ -1612,10 +1622,12 @@ function App(){
               </div>
             );
           })}
-        </div>
+        </div>}
+        {tab!=="draft"&&<>
         <TodayReleasePills films={films}/>
         <RefundBanner films={films} onGo={()=>setTab("acquisitions")}/>
         <H2HBanner films={films}/>
+        </>}
         <div ref={mainTabs.barRef} style={{position:"relative",display:"flex",gap:2,background:theme.cardBg,borderRadius:8,padding:3,marginBottom:16,overflowX:"auto",marginTop:12,border:endgameActive?`1px solid ${theme.border}`:"none"}}>
           {mainTabs.indicatorStyle&&<div aria-hidden="true" style={{...mainTabs.indicatorStyle,background:endgameActive?"rgba(212,168,67,0.15)":theme.cardBgHi,border:endgameActive?`1px solid ${theme.borderHi}`:"none"}}/>}
           {tabList.map(t=>(<button key={t.id} ref={el=>mainTabs.btnRefs.current[t.id]=el} onClick={()=>setTab(t.id)} style={{position:"relative",zIndex:1,flex:1,padding:"10px 4px",border:"none",borderRadius:6,cursor:"pointer",fontSize:11,fontWeight:700,letterSpacing:"0.05em",textTransform:"uppercase",whiteSpace:"nowrap",background:"transparent",color:tab===t.id?theme.gold:t.admin?"rgba(212,168,67,0.4)":theme.textMuted,transition:"color .25s"}}>{t.label}</button>))}
@@ -1634,7 +1646,7 @@ function App(){
         {tab==="awards"&&<div key="awards" style={{animation:"fadeSlideUp 0.4s ease-out both"}}><AwardsTab films={films} leagueCtx={leagueCtx}/></div>}
         {tab==="weekend"&&leagueCtx?.weekend_picks_enabled&&<div key="weekend" style={{animation:"fadeSlideUp 0.4s ease-out both"}}><WeekendErrorBoundary><WeekendPicksTab leagueContext={leagueCtx} userMembership={membership}/></WeekendErrorBoundary></div>}
         {tab==="acquisitions"&&leagueCtx?.acquisitions_enabled&&<div key="acquisitions" style={{animation:"fadeSlideUp 0.4s ease-out both"}}><AcquisitionsTab leagueContext={leagueCtx} members={leagueMembers} userMembership={membership}/></div>}
-        {tab==="draft"&&draftTab.length>0&&<div key="draft" style={{animation:"fadeSlideUp 0.4s ease-out both"}}><DraftRoomTab leagueContext={leagueCtx} members={leagueMembers} userMembership={membership} films={films} draftSession={draftSession} setDraftSession={setDraftSession}/></div>}
+        {tab==="draft"&&draftTab.length>0&&<div key="draft" style={{animation:"fadeSlideUp 0.4s ease-out both"}}><DraftRoomTab leagueContext={leagueCtx} members={leagueMembers} userMembership={membership} films={films} draftSession={draftSession} setDraftSession={setDraftSession} onGoToManage={()=>setTab("manage")} onGoToStandings={()=>setTab("standings")}/></div>}
         {tab==="rules"&&<div key="rules" style={{animation:"fadeSlideUp 0.4s ease-out both"}}><Rules leagueCtx={leagueCtx}/></div>}
         {tab==="manage"&&isAdmin&&<div key="manage" style={{animation:"fadeSlideUp 0.4s ease-out both"}}><ManageTab leagueContext={leagueCtx} members={leagueMembers} userMembership={membership} draftSession={draftSession} refreshDraftSession={refreshDraftSession} onGoToDraftRoom={()=>setTab("draft")} openPicksOnMount={openPicksNext} onPicksOpened={()=>setOpenPicksNext(false)}/></div>}
         </div>
@@ -1645,6 +1657,52 @@ function App(){
         @keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
         @keyframes spin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
         @keyframes fadeSlideUp{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}
+        .dr-room{animation:fadeSlideUp .4s ease-out both}
+        .dr-scroll{scrollbar-width:thin;scrollbar-color:#2a2a3e transparent}
+        .dr-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:10px 16px;border-radius:10px;font-size:13px;font-weight:800;cursor:pointer;border:1px solid transparent;transition:transform .15s cubic-bezier(.2,.8,.2,1),background .2s,border-color .2s,box-shadow .2s,opacity .2s;font-family:inherit;-webkit-tap-highlight-color:transparent}
+        .dr-btn:active:not(:disabled){transform:scale(.96)}
+        .dr-btn:disabled{opacity:.4;cursor:not-allowed}
+        .dr-big{padding:13px 20px;font-size:14px}
+        .dr-gold{background:linear-gradient(180deg,#e6bd5c,#c99a33);color:#0d0d14;box-shadow:0 6px 20px rgba(212,168,67,0.22)}
+        .dr-gold:hover:not(:disabled){box-shadow:0 8px 28px rgba(212,168,67,0.35);transform:translateY(-1px)}
+        .dr-ghost{background:#14141f;color:#c8c8d8;border-color:#2a2a3e}
+        .dr-ghost:hover:not(:disabled){border-color:#4a4a66;background:#1a1a28}
+        .dr-danger{background:rgba(239,68,68,0.07);color:#fca5a5;border-color:rgba(239,68,68,0.3)}
+        .dr-danger:hover:not(:disabled){background:rgba(239,68,68,0.14)}
+        .dr-quick{flex-direction:column;gap:2px;padding:12px 6px;background:linear-gradient(180deg,#1b1b29,#141420);color:#f0f0f6;border-color:#2e2e46}
+        .dr-quick:hover:not(:disabled){border-color:#d4a843;box-shadow:0 0 0 1px rgba(212,168,67,0.3),0 8px 22px rgba(212,168,67,0.12);transform:translateY(-2px)}
+        .dr-step{width:28px;height:28px;border-radius:8px;border:1px solid #2a2a3e;background:#14141f;color:#e8e8f0;font-size:16px;cursor:pointer}
+        .dr-step:disabled{opacity:.35;cursor:not-allowed}
+        .dr-film{display:flex;align-items:center;gap:10px;width:100%;padding:8px 12px;background:transparent;border:none;border-bottom:1px solid #16161f;cursor:pointer;font-size:13px;font-family:inherit;transition:background .15s}
+        .dr-film:hover,.dr-film:focus-visible{background:#171724;outline:none}
+        .dr-live-dot{display:inline-block;width:7px;height:7px;border-radius:50%;animation:drPulse 1.4s ease-in-out infinite}
+        @keyframes drPulse{0%,100%{box-shadow:0 0 0 0 rgba(239,68,68,0.6)}50%{box-shadow:0 0 0 5px rgba(239,68,68,0)}}
+        .dr-dots span{animation:drDot 1.4s infinite both}.dr-dots span:nth-child(2){animation-delay:.2s}.dr-dots span:nth-child(3){animation-delay:.4s}
+        @keyframes drDot{0%,80%,100%{opacity:.2}40%{opacity:1}}
+        .dr-pop{animation:drPop .35s cubic-bezier(.2,.8,.2,1) both}
+        @keyframes drPop{from{opacity:0;transform:scale(.97) translateY(4px)}to{opacity:1;transform:none}}
+        .dr-shake{animation:drShake .45s cubic-bezier(.36,.07,.19,.97) both}
+        @keyframes drShake{10%,90%{transform:translateX(-1px)}20%,80%{transform:translateX(2px)}30%,50%,70%{transform:translateX(-4px)}40%,60%{transform:translateX(4px)}}
+        .dr-bidflash{animation:drBid .6s cubic-bezier(.2,.8,.2,1) both}
+        @keyframes drBid{0%{transform:scale(1.18);color:#fff7d6;text-shadow:0 0 24px rgba(253,230,138,0.9)}100%{transform:none;text-shadow:none}}
+        .dr-row-in{animation:drRow .45s cubic-bezier(.2,.8,.2,1) both}
+        @keyframes drRow{from{opacity:0;transform:translateX(-10px)}to{opacity:1;transform:none}}
+        .dr-stage{animation:drStage .55s cubic-bezier(.2,.8,.2,1) both}
+        @keyframes drStage{from{opacity:0;transform:translateY(14px) scale(.98)}to{opacity:1;transform:none}}
+        .dr-title{animation:drTitle .7s .1s cubic-bezier(.2,.8,.2,1) both}
+        @keyframes drTitle{from{opacity:0;letter-spacing:.06em;filter:blur(4px)}to{opacity:1;filter:none}}
+        .dr-ring[data-urgent="1"]{animation:drRing .9s ease-in-out infinite}
+        @keyframes drRing{50%{transform:scale(1.06);filter:drop-shadow(0 0 10px rgba(239,68,68,0.6))}}
+        .dr-ext{animation:drExt 1.6s ease-out both}
+        @keyframes drExt{0%{opacity:0;transform:translate(-50%,6px) scale(.8)}15%{opacity:1;transform:translate(-50%,-4px) scale(1.1)}70%{opacity:1}100%{opacity:0;transform:translate(-50%,-14px)}}
+        .dr-turn-cur{box-shadow:0 0 0 1px currentColor;animation:drTurn 2s ease-in-out infinite}
+        @keyframes drTurn{50%{transform:translateY(-2px)}}
+        .dr-sold-wrap{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:200;background:radial-gradient(circle at center,rgba(8,8,12,0.55),transparent 70%);animation:drFade 3.2s ease both}
+        @keyframes drFade{0%{opacity:0}8%{opacity:1}85%{opacity:1}100%{opacity:0}}
+        .dr-sold-card{position:relative;overflow:hidden;width:min(320px,82vw);padding:22px 20px;border-radius:18px;text-align:center;box-shadow:0 30px 80px rgba(0,0,0,0.6);border:1px solid rgba(255,255,255,0.12);animation:drSoldCard .6s cubic-bezier(.2,.8,.2,1) both}
+        @keyframes drSoldCard{from{transform:scale(.85) translateY(20px);opacity:0}to{transform:none;opacity:1}}
+        .dr-stamp{display:inline-block;font-size:34px;font-weight:900;letter-spacing:.18em;color:#fde68a;border:3px solid #fde68a;border-radius:10px;padding:2px 14px 2px 20px;transform:rotate(-8deg);text-shadow:0 0 18px rgba(253,230,138,0.6);animation:drStamp .5s .15s cubic-bezier(.3,1.6,.5,1) both}
+        @keyframes drStamp{from{transform:rotate(-8deg) scale(2.4);opacity:0}to{transform:rotate(-8deg) scale(1);opacity:1}}
         .dm-opt{transition:transform .2s cubic-bezier(.2,.8,.2,1),border-color .2s,background .2s,box-shadow .2s}
         .dm-live{border:1px solid rgba(212,168,67,0.35);background:rgba(212,168,67,0.08)}
         .dm-manual{border:1px solid #222233;background:#111119}
@@ -2082,7 +2140,9 @@ function SlotDigit({digit, delay=0}){
   const[prev,setPrev]=useState(digit);
   const[curr,setCurr]=useState(digit);
   useEffect(()=>{
-    if(digit!==prev){
+    // compare with the digit on screen (curr), not the outgoing one -- comparing with prev
+    // left a digit stuck whenever the value returned to what it had been two steps earlier
+    if(digit!==curr){
       setPrev(curr);
       setCurr(digit);
       setKey(k=>k+1);
@@ -2109,10 +2169,15 @@ function TickerNumber({value, duration=1800, formatter=v=>v}){
   const[display,setDisplay]=useState(value*0.90);
   const startRef=useRef(null);
   const rafRef=useRef(null);
+  const shownRef=useRef(null);   // last value on screen, so later changes roll from there
+  shownRef.current=display;
+  const mountedRef=useRef(false);
   useEffect(()=>{
     const target=typeof value==='number'?value:0;
     if(REDUCED_MOTION){setDisplay(target);return;}
-    const startVal=target*0.90;
+    // first appearance rolls up from 90%; after that, roll from whatever is showing
+    const startVal=mountedRef.current&&isFinite(shownRef.current)?shownRef.current:target*0.90;
+    mountedRef.current=true;
     setDisplay(startVal);
     startRef.current=null;
     function step(ts){
@@ -4856,26 +4921,137 @@ function DraftSetupCard({leagueContext, members, draftSession, refreshDraftSessi
 // than hand-patching state from the payload -- a resolution touches
 // draft_items/draft_sessions/league_picks at once, so a full resync is both
 // simpler and self-healing if a message is ever missed.
-function DraftRoomTab({leagueContext, members, userMembership, films, draftSession, setDraftSession}){
+// ─── LIVE DRAFT ROOM (helpers) ─────────────────────────────────────────────
+// Little synthesized sounds (no audio files): your turn, outbid, sold, you won, a soft tick
+// for other people's bids. Browsers only allow audio after the visitor has touched the page,
+// so the context is created lazily and resumed on the first tap/click.
+const DRAFT_SOUND_KEY="sef_draft_sound";
+let _draftAudio=null;
+function draftAudioCtx(){
+  try{
+    if(!_draftAudio){const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;_draftAudio=new C();}
+    if(_draftAudio.state==="suspended")_draftAudio.resume();
+    return _draftAudio;
+  }catch(e){return null;}
+}
+if(typeof window!=="undefined")window.addEventListener("pointerdown",()=>{if(_draftAudio&&_draftAudio.state==="suspended")_draftAudio.resume();},{passive:true});
+function draftSound(kind){
+  let on=true;try{on=localStorage.getItem(DRAFT_SOUND_KEY)!=="off";}catch(e){}
+  if(!on)return;
+  const ctx=draftAudioCtx();if(!ctx||ctx.state!=="running")return;
+  const t=ctx.currentTime;
+  const tone=(f,start,dur,type="sine",vol=0.16,f2)=>{
+    const o=ctx.createOscillator(),g=ctx.createGain();
+    o.type=type;o.frequency.setValueAtTime(f,t+start);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+start+dur);
+    g.gain.setValueAtTime(0.0001,t+start);g.gain.exponentialRampToValueAtTime(vol,t+start+0.012);g.gain.exponentialRampToValueAtTime(0.0001,t+start+dur);
+    o.connect(g);g.connect(ctx.destination);o.start(t+start);o.stop(t+start+dur+0.02);
+  };
+  if(kind==="turn"){tone(659,0,0.16);tone(988,0.13,0.28);}
+  else if(kind==="outbid"){tone(392,0,0.14,"triangle",0.2);tone(262,0.12,0.24,"triangle",0.2);}
+  else if(kind==="tick"){tone(1320,0,0.05,"sine",0.05);}
+  else if(kind==="win"){tone(523,0,0.14);tone(659,0.1,0.14);tone(784,0.2,0.32,"sine",0.18);}
+  else if(kind==="sold"){
+    tone(150,0,0.22,"sine",0.32,60);
+    try{const n=ctx.createBufferSource(),b=ctx.createBuffer(1,ctx.sampleRate*0.06,ctx.sampleRate),d=b.getChannelData(0);
+      for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,3);
+      const g=ctx.createGain();g.gain.value=0.22;n.buffer=b;n.connect(g);g.connect(ctx.destination);n.start(t);}catch(e){}
+  }
+}
+// When the tab is in the background, flash the title until the visitor comes back.
+let _titleFlash=null;
+function flashTitle(msg){
+  if(!document.hidden)return;
+  if(_titleFlash)clearInterval(_titleFlash.t);
+  const base=_titleFlash?_titleFlash.base:document.title;let on=false;
+  const t=setInterval(()=>{on=!on;document.title=on?msg:base;},900);
+  _titleFlash={t,base};
+  const stop=()=>{if(_titleFlash){clearInterval(_titleFlash.t);document.title=_titleFlash.base;_titleFlash=null;}document.removeEventListener("visibilitychange",stop);};
+  document.addEventListener("visibilitychange",stop);
+}
+function buzz(p){try{navigator.vibrate&&navigator.vibrate(p);}catch(e){}}
+
+// A film "one-sheet": no poster images in the data, so each title gets its own deterministic
+// two-tone gradient, the same on every screen.
+function filmArt(title){
+  let h=2166136261;for(const c of String(title||"")){h^=c.charCodeAt(0);h=Math.imul(h,16777619);}
+  const a=Math.abs(h)%360,b=(a+40+Math.abs(h>>8)%120)%360;
+  return `radial-gradient(120% 90% at 85% 10%, hsla(${b},85%,62%,0.55), transparent 55%), radial-gradient(90% 80% at 10% 100%, hsla(${a},80%,45%,0.65), transparent 60%), linear-gradient(160deg, hsl(${a},45%,16%), hsl(${b},40%,9%))`;
+}
+function fmtM(v){const n=Number(v);if(!isFinite(n))return"—";return"$"+(Math.round(n*10)/10).toLocaleString()+"M";}
+function fmtDay(d){if(!d)return"";const x=new Date(d+"T12:00:00");return x.toLocaleDateString(undefined,{month:"short",day:"numeric",year:"numeric"});}
+
+// Countdown ring: draws itself every frame straight to the DOM (no React re-render per frame).
+function CountdownRing({endsAt,totalMs,pausedMs,paused,skewRef,softMs,size=92,stroke=6,label}){
+  const circ=useRef(null),txt=useRef(null),wrap=useRef(null);
+  const r=(size-stroke)/2,C=2*Math.PI*r;
+  useEffect(()=>{
+    let raf;
+    const draw=()=>{
+      const left=paused?(pausedMs||0):Math.max(0,new Date(endsAt).getTime()-(Date.now()+(skewRef?.current||0)));
+      const frac=Math.max(0,Math.min(1,left/Math.max(totalMs,left,1)));
+      if(circ.current){
+        circ.current.style.strokeDashoffset=String(C*(1-frac));
+        circ.current.style.stroke=paused?"#6a6a7e":left<=softMs?"#ef4444":left<=softMs*2?"#f59e0b":"#d4a843";
+      }
+      if(txt.current)txt.current.textContent=String(Math.ceil(left/1000));
+      if(wrap.current)wrap.current.dataset.urgent=(!paused&&left>0&&left<=softMs)?"1":"";
+      if(!paused)raf=requestAnimationFrame(draw);
+    };
+    draw();
+    return()=>cancelAnimationFrame(raf);
+  },[endsAt,totalMs,pausedMs,paused,softMs,C]);
+  return(
+    <div ref={wrap} className="dr-ring" style={{position:"relative",width:size,height:size,flexShrink:0}}>
+      <svg width={size} height={size} style={{transform:"rotate(-90deg)"}}>
+        <circle cx={size/2} cy={size/2} r={r} fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth={stroke}/>
+        <circle ref={circ} cx={size/2} cy={size/2} r={r} fill="none" stroke="#d4a843" strokeWidth={stroke} strokeLinecap="round" strokeDasharray={C} style={{transition:"stroke .3s"}}/>
+      </svg>
+      <div style={{position:"absolute",inset:0,display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center"}}>
+        <div ref={txt} style={{fontFamily:"monospace",fontSize:size*0.32,fontWeight:800,color:"#f2f2f8",lineHeight:1}}>–</div>
+        <div style={{fontSize:9,letterSpacing:"0.14em",color:"#8a8a9e",textTransform:"uppercase",marginTop:3}}>{paused?"paused":label||"sec"}</div>
+      </div>
+    </div>
+  );
+}
+
+function OnlineDot({on,size=7}){
+  return <span title={on?"In the room":"Not in the room"} style={{display:"inline-block",width:size,height:size,borderRadius:"50%",flexShrink:0,background:on?"#34d399":"#3a3a4e",boxShadow:on?"0 0 6px rgba(52,211,153,0.7)":"none"}}/>;
+}
+
+function DraftRoomTab({leagueContext, members, userMembership, films, draftSession, setDraftSession, onGoToManage, onGoToStandings}){
+  const L=leagueContext||{};
   const isAdmin = userMembership?.role==="admin";
   const myUserId = userMembership?.user_id;
+  const minBid=Number(L.min_bid||1);
+  const maxBidRule=L.max_bid!=null&&L.max_bid!==""?Number(L.max_bid):null;
 
   const[activeItem,setActiveItem]=useState(null);
   const[bids,setBids]=useState([]);
   const[history,setHistory]=useState([]);
   const[budgets,setBudgets]=useState([]);
+  const[picks,setPicks]=useState([]);
+  const[presence,setPresence]=useState({});
   const[loading,setLoading]=useState(true);
   const[msg,setMsg]=useState(null);
   const[now,setNow]=useState(Date.now());
-
   const[universeFilms,setUniverseFilms]=useState([]);
   const[nomSearch,setNomSearch]=useState("");
   const[nomSelected,setNomSelected]=useState(null);
-  const[nominating,setNominating]=useState(false);
-  const[bidAmount,setBidAmount]=useState("");
-  const[bidding,setBidding]=useState(false);
+  const[openingBid,setOpeningBid]=useState(minBid);
+  const[busy,setBusy]=useState(null);
+  const[customBid,setCustomBid]=useState("");
+  const[sold,setSold]=useState(null);          // {title, team, price, mine} -- the SOLD stamp
+  const[extended,setExtended]=useState(0);      // bumps when a late bid resets the clock
+  const[outbidFlash,setOutbidFlash]=useState(0);
+  const[sound,setSound]=useState(()=>{try{return localStorage.getItem(DRAFT_SOUND_KEY)!=="off";}catch(e){return true;}});
+  const[showAdmin,setShowAdmin]=useState(false);
 
+  const skewRef=useRef(0);                       // server clock minus this device's clock (ms)
   const resolveInFlightRef=useRef(false);
+  const universeLoadedRef=useRef(false);
+  const prev=useRef({itemId:null,ends:0,leader:null,turnUser:null,seenSold:null,high:null,status:null});
+
+  const serverNow=()=>Date.now()+skewRef.current;
 
   async function callRpc(fn,args){
     const session=getSession();
@@ -4890,24 +5066,23 @@ function DraftRoomTab({leagueContext, members, userMembership, films, draftSessi
 
   async function loadAll(){
     try{
-      const [sessions, items, budgetRes] = await Promise.all([
+      const [sessions, items, budgetRes, pickRows, pres] = await Promise.all([
         supabaseFetch("draft_sessions", `league_id=eq.${LEAGUE_UUID}&select=*`),
-        supabaseFetch("draft_items", `league_id=eq.${LEAGUE_UUID}&select=*,universe_films(title,release_date)&order=started_at.desc&limit=30`),
+        supabaseFetch("draft_items", `league_id=eq.${LEAGUE_UUID}&select=*,universe_films(title,release_date)&order=started_at.desc&limit=80`),
         callRpc("league_draft_budgets",{p_league_id:LEAGUE_UUID}),
+        supabaseFetch("league_picks", `league_id=eq.${LEAGUE_UUID}&source=in.(draft,live_draft)&select=id,team_name,bid,imdb_id,universe_films(title,release_date)&order=id.asc`).catch(()=>[]),
+        supabaseFetch("draft_presence", `league_id=eq.${LEAGUE_UUID}&select=user_id,last_seen`).catch(()=>[]),
       ]);
-      if(sessions&&sessions[0]) setDraftSession(sessions[0]);
+      const s=(sessions&&sessions[0])||null;
+      if(s) setDraftSession(s);
       const active=(items||[]).find(i=>i.status==="active")||null;
-      setActiveItem(active);
-      setHistory((items||[]).filter(i=>i.status!=="active"));
-      setBudgets(budgetRes.ok?(budgetRes.data||[]):[]);
-      if(active){
-        const bidRows=await supabaseFetch("draft_bids", `draft_item_id=eq.${active.id}&order=submitted_at.desc&limit=20`);
-        setBids(bidRows||[]);
-      } else {
-        setBids([]);
-      }
-      // The realtime handlers below hold the FIRST render's loadAll, whose universeFilms is
-      // always empty -- track "already loaded" in a ref so a bid doesn't re-download the Universe.
+      const hist=(items||[]).filter(i=>i.status!=="active");
+      let bidRows=[];
+      if(active) bidRows=await supabaseFetch("draft_bids", `draft_item_id=eq.${active.id}&order=submitted_at.desc&limit=30`)||[];
+      const bud=budgetRes.ok?(budgetRes.data||[]):[];
+      const pmap={};(pres||[]).forEach(p=>{pmap[p.user_id]=new Date(p.last_seen).getTime();});
+      noticeEvents(s,active,hist,bud);
+      setActiveItem(active);setHistory(hist);setBids(bidRows);setBudgets(bud);setPicks(pickRows||[]);setPresence(pmap);
       if(!universeLoadedRef.current){
         universeLoadedRef.current=true;
         const uf=await supabaseFetchAll("universe_films","select=id,title,imdb_id,release_date,festival_protected_until&order=release_date.asc.nullslast,id.asc");
@@ -4916,14 +5091,52 @@ function DraftRoomTab({leagueContext, members, userMembership, films, draftSessi
     }catch(e){ console.error("[draft room] load failed:", e.message); }
     setLoading(false);
   }
-  const universeLoadedRef=useRef(false);
   const loadAllRef=useRef(loadAll);
   loadAllRef.current=loadAll;
 
+  // Compare the fresh state with what this screen last saw: that's where the sounds, the SOLD
+  // stamp, the "time extended" flash and the outbid shake come from.
+  function noticeEvents(s,active,hist,bud){
+    const p=prev.current;
+    const first=p.status===null;
+    if(active){
+      const ends=new Date(active.ends_at).getTime();
+      if(p.itemId===active.id&&ends>p.ends+1500) setExtended(x=>x+1);
+      else if(p.itemId!==active.id) setExtended(0);
+      if(!first&&p.itemId===active.id&&p.leader===myUserId&&active.current_high_bidder&&active.current_high_bidder!==myUserId){
+        setOutbidFlash(x=>x+1);draftSound("outbid");buzz([60,40,60]);flashTitle("Outbid! — Draft Room");
+      } else if(!first&&p.itemId===active.id&&active.current_high_bid!==p.high&&active.current_high_bidder!==myUserId){
+        draftSound("tick");
+      }
+      if(!first&&p.itemId!==active.id&&active.nominated_by!==myUserId) draftSound("tick");
+      p.itemId=active.id;p.ends=ends;p.leader=active.current_high_bidder;p.high=active.current_high_bid;
+    } else {p.itemId=null;p.leader=null;p.high=null;}
+    // newest sale this screen hasn't celebrated yet
+    const lastSold=hist.filter(h=>h.status==="sold").sort((a,b)=>String(b.resolved_at).localeCompare(String(a.resolved_at)))[0];
+    if(lastSold&&p.seenSold!==lastSold.id){
+      if(!first&&p.seenSold!==undefined){
+        const team=(bud.find(b=>b.user_id===lastSold.current_high_bidder)||{}).team_name||"";
+        const mine=lastSold.current_high_bidder===myUserId;
+        setSold({id:lastSold.id,title:lastSold.universe_films?.title||lastSold.imdb_id,team,price:lastSold.current_high_bid,mine});
+        draftSound(mine?"win":"sold");if(mine)buzz(80);
+      }
+      p.seenSold=lastSold.id;
+    }
+    if(s){
+      const turnUser=(s.turn_order||[])[s.current_turn_idx];
+      const myTurnNow=s.status==="active"&&!active&&turnUser===myUserId;
+      if(!first&&myTurnNow&&!(p.turnUser===myUserId&&p.wasNomPhase)){
+        draftSound("turn");buzz([90,60,90]);flashTitle("Your turn to nominate!");
+      }
+      p.turnUser=turnUser;p.wasNomPhase=!active;p.status=s.status;
+    }
+  }
+
   useEffect(()=>{ loadAll(); },[]);
+  useEffect(()=>{ if(!sold)return; const t=setTimeout(()=>setSold(null),3200); return()=>clearTimeout(t); },[sold]);
 
   // Realtime pushes changes instantly; polling is the safety net for a dropped socket (phone
-  // asleep, flaky wifi, blocked websockets): every 4s while realtime is down, every 15s otherwise.
+  // asleep, flaky wifi, blocked websockets): every 4s while realtime is down, every 16s otherwise.
   const realtimeOkRef=useRef(false);
   useEffect(()=>{
     const channel=supabaseClient
@@ -4943,212 +5156,451 @@ function DraftRoomTab({leagueContext, members, userMembership, films, draftSessi
     return ()=>{ clearInterval(poll); document.removeEventListener("visibilitychange",onWake); supabaseClient.removeChannel(channel); };
   },[]);
 
-  // Purely a display tick -- always recomputed from whatever ends_at is
-  // currently in state, never a locally-decrementing counter, so a
-  // soft-close extension arriving via Realtime is picked up automatically.
+  // "I'm in the room" every 15s; the reply carries the server clock, which keeps every
+  // device's countdown in step even when a phone's own clock is off.
   useEffect(()=>{
-    const t=setInterval(()=>setNow(Date.now()),1000);
-    return ()=>clearInterval(t);
+    let stop=false;
+    async function beat(){
+      if(document.hidden)return;
+      const t0=Date.now();
+      const {ok,data}=await callRpc("draft_heartbeat",{p_league_id:LEAGUE_UUID});
+      const t1=Date.now();
+      if(ok&&typeof data==="string"&&!stop){
+        const server=new Date(data).getTime();
+        if(isFinite(server)) skewRef.current=server-(t0+t1)/2;
+      }
+    }
+    beat();
+    const t=setInterval(beat,15000);
+    const onVis=()=>{if(!document.hidden)beat();};
+    document.addEventListener("visibilitychange",onVis);
+    return()=>{stop=true;clearInterval(t);document.removeEventListener("visibilitychange",onVis);};
   },[]);
 
-  // Whichever connected client's countdown reaches zero first calls the
-  // resolve/pass RPC -- both are idempotent server-side (draft_sessions row
-  // lock + status re-check), so multiple tabs racing on this is harmless.
-  // resolveInFlightRef only guards against this same tab firing twice on
-  // consecutive 1s ticks before loadAll() has cleared the expired item.
+  useEffect(()=>{ const t=setInterval(()=>setNow(Date.now()),500); return ()=>clearInterval(t); },[]);
+
+  // Whichever connected client's countdown reaches zero first calls the resolve/pass RPC --
+  // both are idempotent server-side, so several screens racing on this is harmless.
   useEffect(()=>{
     if(!draftSession||draftSession.status!=="active"||resolveInFlightRef.current) return;
-    if(activeItem && new Date(activeItem.ends_at).getTime()<=now){
+    const sn=serverNow();
+    if(activeItem && new Date(activeItem.ends_at).getTime()+250<=sn){
       resolveInFlightRef.current=true;
       callRpc("resolve_draft_item",{p_league_id:LEAGUE_UUID,p_draft_item_id:activeItem.id}).finally(()=>{resolveInFlightRef.current=false; loadAll();});
-    } else if(!activeItem && draftSession.nomination_ends_at && new Date(draftSession.nomination_ends_at).getTime()<=now){
+    } else if(!activeItem && draftSession.nomination_ends_at && new Date(draftSession.nomination_ends_at).getTime()+250<=sn){
       resolveInFlightRef.current=true;
       callRpc("pass_turn",{p_league_id:LEAGUE_UUID}).finally(()=>{resolveInFlightRef.current=false; loadAll();});
     }
   },[now]);
 
-  function normTitle(t){
-    return (t||"").toLowerCase().replace(/^(the |a |an )/,"").replace(/[^a-z0-9]+/g," ").trim();
-  }
+  // ── derived ──
+  const status=draftSession?.status||"setup";
+  const turnOrder=(draftSession?.turn_order?.length?draftSession.turn_order:(members||[]).map(m=>m.user_id));
+  const currentUserId=draftSession?turnOrder[draftSession.current_turn_idx]:null;
+  const isMyTurn=status==="active"&&!activeItem&&currentUserId===myUserId;
+  const paused=status==="paused";
+  const member=uid=>(members||[]).find(x=>x.user_id===uid)||{};
+  const budgetOf=uid=>budgets.find(b=>b.user_id===uid)||null;
+  const teamOf=uid=>budgetOf(uid)?.team_name||member(uid).team_name||"—";
+  const personOf=uid=>member(uid)?.profile?.display_name||"";
+  const colorOf=uid=>EXEC_COLORS[teamOf(uid)]||"#d4a843";
+  const online=uid=>uid===myUserId||(presence[uid]&&serverNow()-presence[uid]<40000);
+  const remainingOf=uid=>{const b=budgetOf(uid);return b?Number(b.remaining):Number(L.budget||0);};
+  const myRemaining=remainingOf(myUserId);
+  const myMax=Math.max(0,maxBidRule!=null?Math.min(maxBidRule,myRemaining):myRemaining);
+  const high=activeItem?.current_high_bid!=null?Number(activeItem.current_high_bid):null;
+  const leader=activeItem?.current_high_bidder||null;
+  const iLead=!!activeItem&&leader===myUserId;
+  const iWasBidding=!!activeItem&&bids.some(b=>b.user_id===myUserId);
+  const nextMin=high==null?minBid:high+1;
+  const soldItems=history.filter(h=>h.status==="sold");
+  const lotNo=history.filter(h=>h.status==="sold"||h.status==="unsold").length+(activeItem?1:0);
+  const takenIds=new Set([...(films||[]).map(f=>f.imdb_id),...picks.map(p=>p.imdb_id)].filter(Boolean));
+  const inRoom=turnOrder.filter(online).length;
 
-  function getVisibleNomCandidates(){
-    const already=new Set((films||[]).map(f=>f.imdb_id).filter(Boolean));
-    const window=seasonWindowFor(leagueContext?.season);
-    const nowD=new Date();
+  function candidates(){
+    const win=seasonWindowFor(L.season);
+    const today=new Date(serverNow()).toISOString().slice(0,10);
     let list=universeFilms.filter(f=>{
-      if(!f.imdb_id||already.has(f.imdb_id)) return false;
-      if(!f.release_date) return false;
-      if(new Date(f.release_date)<=nowD) return false;
-      if(f.festival_protected_until&&new Date(f.festival_protected_until)>nowD) return false;
-      if(window&&(f.release_date<window.start||f.release_date>window.end)) return false;
+      if(!f.imdb_id||takenIds.has(f.imdb_id)||!f.release_date) return false;
+      if(f.release_date<=today) return false;
+      if(f.festival_protected_until&&f.festival_protected_until>today) return false;
+      if(win&&(f.release_date<win.start||f.release_date>win.end)) return false;
       return true;
     });
     if(nomSearch.trim()){
-      const n=normTitle(nomSearch);
-      list=list.filter(f=>normTitle(f.title).includes(n));
+      const n=s=>(s||"").toLowerCase().replace(/^(the |a |an )/,"").replace(/[^a-z0-9]+/g," ").trim();
+      const q=n(nomSearch);list=list.filter(f=>n(f.title).includes(q));
     }
-    return list.slice(0,50);
+    return list.slice(0,40);
   }
 
-  function nameFor(userId){
-    const m=(members||[]).find(x=>x.user_id===userId);
-    return m?.profile?.display_name||m?.team_name||"—";
+  // Server messages say "20.0"; people say "$20M". A lost race to a faster bidder is normal in
+  // a live auction, so it gets a friendly line instead of an error-sounding one.
+  function prettyErr(m){
+    m=String(m||"That didn't go through.");
+    if(/higher than the current bid/i.test(m)) return "Beaten to it — someone bid first. The price has moved up.";
+    if(/already have the high bid/i.test(m)) return "You already hold the high bid.";
+    if(/bid|budget|exceed/i.test(m)) return m.replace(/(\d+(?:\.\d+)?)/g,x=>fmtM(x));
+    return m;
   }
-
-  function fmtSecs(ms){
-    if(ms==null) return "—";
-    return `${Math.ceil(ms/1000)}s`;
+  async function act(key,fn,args,ok){
+    setBusy(key);setMsg(null);
+    const r=await callRpc(fn,args);
+    setBusy(null);
+    if(r.ok){ok&&ok(r.data);loadAll();}
+    else {setMsg({text:prettyErr(r.data?.message),error:true});loadAll();}
+    return r.ok;
   }
-
-  async function doNominate(){
-    if(!nomSelected) return;
-    setNominating(true); setMsg(null);
-    const {ok,data}=await callRpc("nominate_film",{p_league_id:LEAGUE_UUID,p_imdb_id:nomSelected.imdb_id});
-    setNominating(false);
-    if(ok){ setNomSelected(null); setNomSearch(""); loadAll(); }
-    else setMsg({text:data.message||"Nomination failed",error:true});
+  useEffect(()=>{ if(!msg)return; const t=setTimeout(()=>setMsg(null),msg.error?4500:3500); return()=>clearTimeout(t); },[msg]);
+  const bid=amt=>act("bid","place_draft_bid",{p_league_id:LEAGUE_UUID,p_draft_item_id:activeItem.id,p_amount:amt},()=>setCustomBid(""));
+  const nominate=()=>nomSelected&&act("nominate","nominate_film",{p_league_id:LEAGUE_UUID,p_imdb_id:nomSelected.imdb_id,p_opening_bid:openingBid},()=>{setNomSelected(null);setNomSearch("");});
+  const pass=()=>act("pass","pass_turn",{p_league_id:LEAGUE_UUID});
+  function toggleSound(){
+    const v=!sound;setSound(v);try{localStorage.setItem(DRAFT_SOUND_KEY,v?"on":"off");}catch(e){}
+    if(v){draftAudioCtx();setTimeout(()=>draftSound("tick"),30);}
   }
+  useEffect(()=>{ if(nomSelected) setOpeningBid(b=>Math.min(Math.max(b,minBid),Math.max(minBid,myMax))); },[nomSelected]);
 
-  async function doBid(){
-    setMsg(null);
-    const amt=Number(bidAmount);
-    if(!bidAmount||isNaN(amt)||amt<=0){ setMsg({text:"Enter a valid bid.",error:true}); return; }
-    setBidding(true);
-    const {ok,data}=await callRpc("place_draft_bid",{p_league_id:LEAGUE_UUID,p_draft_item_id:activeItem.id,p_amount:amt});
-    setBidding(false);
-    if(ok){ setBidAmount(""); loadAll(); }
-    else setMsg({text:data.message||"Bid rejected",error:true});
-  }
+  if(loading) return <div style={{padding:40,textAlign:"center",color:"#6a6a7e"}}><div style={{width:24,height:24,margin:"0 auto 12px",border:"2.5px solid #222233",borderTopColor:"#d4a843",borderRadius:"50%",animation:"spin .7s linear infinite"}}/>Opening the Draft Room…</div>;
 
-  async function doPass(){
-    setMsg(null);
-    const {ok,data}=await callRpc("pass_turn",{p_league_id:LEAGUE_UUID});
-    if(ok) loadAll(); else setMsg({text:data.message||"Failed to pass",error:true});
-  }
+  const card={background:"linear-gradient(180deg,#14141f,#0f0f18)",border:"1px solid #232336",borderRadius:14};
+  const label={fontSize:10,fontWeight:800,color:"#6a6a7e",textTransform:"uppercase",letterSpacing:"0.14em"};
+  const msgBox=msg&&<div className="dr-pop" style={{padding:"10px 14px",borderRadius:10,fontSize:13,marginBottom:12,background:msg.error?"rgba(239,68,68,0.1)":"rgba(52,211,153,0.08)",border:`1px solid ${msg.error?"rgba(239,68,68,0.3)":"rgba(52,211,153,0.25)"}`,color:msg.error?"#fca5a5":"#34d399"}}>{msg.text}</div>;
+  const soundBtn=<button onClick={toggleSound} title={sound?"Sounds on":"Sounds off"} aria-label={sound?"Turn draft sounds off":"Turn draft sounds on"} style={{width:34,height:34,borderRadius:10,border:"1px solid #2a2a3e",background:"#12121c",color:sound?"#d4a843":"#5a5a6e",cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0}}>
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M2.5 6h2.2L8 3.2v9.6L4.7 10H2.5z" fill="currentColor"/>{sound?<path d="M10.5 5.2a3.5 3.5 0 0 1 0 5.6M12.3 3.6a6 6 0 0 1 0 8.8" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/>:<path d="M10.5 6l4 4M14.5 6l-4 4" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/>}</svg>
+  </button>;
 
-  async function doCancelItem(){
-    if(!activeItem) return;
-    setMsg(null);
-    const {ok,data}=await callRpc("admin_cancel_draft_item",{p_league_id:LEAGUE_UUID,p_draft_item_id:activeItem.id});
-    if(ok) loadAll(); else setMsg({text:data.message||"Failed to cancel",error:true});
-  }
-
-  async function doEndDraft(){
-    if(!window.confirm("End the live draft? This locks the league's draft the same as the manual Lock Draft button.")) return;
-    setMsg(null);
-    const {ok,data}=await callRpc("admin_end_draft",{p_league_id:LEAGUE_UUID});
-    if(ok) loadAll(); else setMsg({text:data.message||"Failed to end draft",error:true});
-  }
-
-  if(loading) return <div style={{padding:20,textAlign:"center",color:"#6a6a7e"}}>Loading Draft Room…</div>;
-  if(!draftSession) return <div style={{padding:20,textAlign:"center",color:"#6a6a7e"}}>Draft hasn't been configured yet — an admin can set it up from the Manage tab.</div>;
-
-  const turnOrder=draftSession.turn_order||[];
-  const currentUserId=turnOrder[draftSession.current_turn_idx];
-  const isMyTurn=currentUserId===myUserId;
-  const msLeft = activeItem ? Math.max(0,new Date(activeItem.ends_at).getTime()-now) : (draftSession.nomination_ends_at ? Math.max(0,new Date(draftSession.nomination_ends_at).getTime()-now) : null);
-
-  return(
-    <div>
-      {draftSession.status==="completed"&&<div style={{padding:16,borderRadius:8,background:"rgba(52,211,153,0.06)",border:"1px solid rgba(52,211,153,0.2)",color:"#34d399",fontSize:13,marginBottom:16}}>Draft completed.</div>}
-      {msg&&<div style={{padding:"10px 14px",borderRadius:7,fontSize:13,marginBottom:16,background:msg.error?"rgba(239,68,68,0.08)":"rgba(52,211,153,0.08)",border:`1px solid ${msg.error?"rgba(239,68,68,0.2)":"rgba(52,211,153,0.2)"}`,color:msg.error?"#ef4444":"#34d399"}}>{msg.text}</div>}
-
-      {draftSession.status==="active"&&(
-        <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",padding:"12px 16px",borderRadius:8,background:"#111119",border:"1px solid #222233",marginBottom:16,flexWrap:"wrap",gap:10}}>
-          <div style={{fontSize:13,color:"#e8e8f0"}}>
-            {activeItem?<>Bidding is open on <b>{activeItem.universe_films?.title||activeItem.imdb_id}</b></>:<>Up next to nominate: <b style={{color:isMyTurn?"#d4a843":"#e8e8f0"}}>{nameFor(currentUserId)}</b>{isMyTurn?" (you!)":""}</>}
-          </div>
-          <div style={{fontFamily:"monospace",fontSize:16,fontWeight:700,color:msLeft!=null&&msLeft<6000?"#ef4444":"#d4a843"}}>{fmtSecs(msLeft)}</div>
-        </div>
-      )}
-
-      {draftSession.status==="active"&&!activeItem&&isMyTurn&&(
-        <div style={{padding:16,borderRadius:10,background:"#111119",border:"1px solid #222233",marginBottom:16}}>
-          <div style={{fontSize:11,fontWeight:700,color:"#6a6a7e",textTransform:"uppercase",letterSpacing:"0.08em",marginBottom:12}}>Your turn — nominate a film</div>
-          <input value={nomSearch} onChange={e=>{setNomSearch(e.target.value);setNomSelected(null);}} placeholder="Search the Universe of Films…"
-            style={{width:"100%",padding:"9px 12px",borderRadius:7,border:"1px solid #2a2a3a",background:"#0e0e16",color:"#e8e8f0",fontSize:13,marginBottom:8,boxSizing:"border-box"}}/>
-          {nomSearch.trim()&&!nomSelected&&(
-            <div style={{maxHeight:160,overflowY:"auto",background:"#0e0e16",border:"1px solid #2a2a3a",borderRadius:7,marginBottom:8}}>
-              {getVisibleNomCandidates().map(f=>(
-                <div key={f.id} onClick={()=>{setNomSelected(f);setNomSearch(f.title);}} style={{padding:"8px 12px",fontSize:13,cursor:"pointer",color:"#e8e8f0",borderBottom:"1px solid #1a1a28"}}
-                  onMouseEnter={e=>e.currentTarget.style.background="#1a1a28"} onMouseLeave={e=>e.currentTarget.style.background="transparent"}>
-                  {f.title}{f.release_date?<span style={{color:"#6a6a7e",marginLeft:6,fontSize:11}}>{f.release_date}</span>:null}
-                </div>
-              ))}
-              {getVisibleNomCandidates().length===0&&<div style={{padding:"10px 12px",fontSize:12,color:"#6a6a7e"}}>No films match.</div>}
+  // ── Turn order strip ──
+  const turnStrip=(
+    <div className="dr-scroll" style={{display:"flex",gap:8,overflowX:"auto",padding:"10px 2px 6px",margin:"-8px -2px 14px"}}>
+      {turnOrder.map((uid,i)=>{
+        const cur=status!=="setup"&&status!=="completed"&&uid===currentUserId;
+        const out=status!=="setup"&&remainingOf(uid)<minBid;
+        const next=status==="active"&&!cur&&!out&&turnOrder.length>1&&(()=>{for(let k=1;k<turnOrder.length;k++){const u=turnOrder[(draftSession.current_turn_idx+k)%turnOrder.length];if(remainingOf(u)>=minBid)return u===uid;}return false;})();
+        return(
+          <div key={uid} className={cur?"dr-turn-cur":""} style={{flex:"0 0 auto",minWidth:118,padding:"8px 10px",borderRadius:11,border:`1px solid ${cur?colorOf(uid):"#232336"}`,background:cur?`${colorOf(uid)}1f`:"#12121c",opacity:out?0.42:1,position:"relative",transition:"all .3s"}}>
+            <div style={{display:"flex",alignItems:"center",gap:6,marginBottom:3}}>
+              <span style={{fontSize:9,fontFamily:"monospace",color:"#6a6a7e"}}>{i+1}</span>
+              <span style={{width:8,height:8,borderRadius:2,background:colorOf(uid),flexShrink:0}}/>
+              <span style={{fontSize:12,fontWeight:700,color:"#e8e8f0",whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis",maxWidth:110}}>{teamOf(uid)}</span>
             </div>
-          )}
-          {nomSelected&&<div style={{fontSize:11,color:"#34d399",marginBottom:8}}>Selected: {nomSelected.title}</div>}
-          <div style={{display:"flex",gap:8}}>
-            <button onClick={doNominate} disabled={nominating||!nomSelected} style={{padding:"8px 18px",borderRadius:7,border:"none",background:"#d4a843",color:"#0d0d14",fontSize:12,fontWeight:700,cursor:"pointer",opacity:(nominating||!nomSelected)?0.6:1}}>
-              {nominating?"Nominating…":"Nominate"}
-            </button>
-            <button onClick={doPass} style={{padding:"8px 18px",borderRadius:7,border:"1px solid #222233",background:"transparent",color:"#6a6a7e",fontSize:12,fontWeight:700,cursor:"pointer"}}>Pass</button>
+            <div style={{display:"flex",alignItems:"center",gap:5,fontSize:10,color:"#8a8a9e"}}>
+              <OnlineDot on={online(uid)} size={6}/>
+              <span style={{whiteSpace:"nowrap"}}>{uid===myUserId?"You":personOf(uid)||"—"}</span>
+              <span style={{marginLeft:"auto",fontFamily:"monospace",color:"#a8a8bc"}}>{status==="setup"?"":fmtM(remainingOf(uid))}</span>
+            </div>
+            {cur&&<div style={{position:"absolute",top:-8,right:8,fontSize:8,fontWeight:800,letterSpacing:"0.12em",padding:"2px 6px",borderRadius:5,background:colorOf(uid),color:"#0d0d14"}}>{activeItem?"NOMINATED":"ON THE CLOCK"}</div>}
+            {next&&<div style={{position:"absolute",top:-8,right:8,fontSize:8,fontWeight:800,letterSpacing:"0.12em",padding:"2px 6px",borderRadius:5,background:"#2a2a3e",color:"#a8a8bc"}}>NEXT</div>}
+            {out&&<div style={{position:"absolute",top:-8,right:8,fontSize:8,fontWeight:800,letterSpacing:"0.12em",padding:"2px 6px",borderRadius:5,background:"#2a2a3e",color:"#8a8a9e"}}>TAPPED OUT</div>}
+          </div>
+        );
+      })}
+    </div>
+  );
+
+  // ── Draft board ──
+  const board=(
+    <div style={{marginTop:18}}>
+      <div style={{display:"flex",alignItems:"baseline",justifyContent:"space-between",marginBottom:10}}>
+        <div style={label}>Draft board</div>
+        <div style={{fontSize:11,color:"#6a6a7e"}}>{picks.length} film{picks.length===1?"":"s"} · {fmtM(picks.reduce((s,p)=>s+Number(p.bid||0),0))} spent</div>
+      </div>
+      <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(190px,1fr))",gap:10}}>
+        {turnOrder.map(uid=>{
+          const team=teamOf(uid),mine=uid===myUserId,col=colorOf(uid);
+          const tp=picks.filter(p=>p.team_name===team);
+          const rem=remainingOf(uid),bud=Number(budgetOf(uid)?.budget??L.budget??0)||1;
+          return(
+            <div key={uid} style={{...card,padding:12,borderColor:mine?"rgba(212,168,67,0.55)":"#232336",boxShadow:mine?"0 0 0 1px rgba(212,168,67,0.15), 0 8px 24px rgba(212,168,67,0.06)":"none",position:"relative",overflow:"hidden"}}>
+              <div style={{position:"absolute",left:0,top:0,bottom:0,width:3,background:col}}/>
+              <div style={{display:"flex",alignItems:"center",gap:6}}>
+                <div style={{fontSize:13,fontWeight:800,color:"#f0f0f6",flex:1,minWidth:0,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>{team}</div>
+                {mine&&<span style={{fontSize:8,fontWeight:800,letterSpacing:"0.12em",color:"#0d0d14",background:"#d4a843",borderRadius:4,padding:"2px 5px"}}>YOU</span>}
+                <OnlineDot on={online(uid)}/>
+              </div>
+              <div style={{fontSize:10,color:"#6a6a7e",marginBottom:8}}>{personOf(uid)||" "}</div>
+              <div style={{display:"flex",alignItems:"baseline",justifyContent:"space-between"}}>
+                <div style={{fontFamily:"monospace",fontSize:17,fontWeight:800,color:rem<minBid?"#6a6a7e":"#e8e8f0"}}><TickerNumber value={rem} formatter={v=>fmtM(Math.round(v))}/></div>
+                <div style={{fontSize:9,color:"#6a6a7e",textTransform:"uppercase",letterSpacing:"0.1em"}}>left</div>
+              </div>
+              <div style={{height:4,borderRadius:3,background:"#1c1c2a",margin:"6px 0 10px",overflow:"hidden"}}>
+                <div style={{height:"100%",width:`${Math.max(0,Math.min(100,(1-rem/bud)*100))}%`,background:col,borderRadius:3,transition:"width .8s cubic-bezier(.2,.8,.2,1)"}}/>
+              </div>
+              {tp.length===0?<div style={{fontSize:11,color:"#4a4a5e",fontStyle:"italic"}}>No films yet</div>:
+                tp.map(p=>(
+                  <div key={p.id} className="dr-row-in" style={{display:"flex",justifyContent:"space-between",gap:8,fontSize:11.5,padding:"4px 0",borderTop:"1px solid #1a1a28"}}>
+                    <span style={{color:"#d6d6e2",minWidth:0,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{p.universe_films?.title||p.imdb_id}</span>
+                    <span style={{fontFamily:"monospace",color:"#d4a843",flexShrink:0}}>{fmtM(p.bid)}</span>
+                  </div>
+                ))}
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+
+  // ── Commissioner controls ──
+  const adminPanel=isAdmin&&(status==="active"||status==="paused")&&(
+    <div style={{...card,marginTop:18,padding:0,overflow:"hidden"}}>
+      <button onClick={()=>setShowAdmin(v=>!v)} style={{width:"100%",display:"flex",alignItems:"center",justifyContent:"space-between",padding:"12px 14px",background:"transparent",border:"none",color:"#a8a8bc",cursor:"pointer",fontSize:12,fontWeight:700,letterSpacing:"0.06em"}}>
+        <span>COMMISSIONER CONTROLS</span><span style={{transition:"transform .25s",transform:showAdmin?"rotate(180deg)":"none"}}>▾</span>
+      </button>
+      <Collapse open={showAdmin}>
+        <div style={{display:"flex",flexWrap:"wrap",gap:8,padding:"0 14px 14px"}}>
+          {status==="active"
+            ?<button className="dr-btn dr-ghost" disabled={!!busy} onClick={()=>act("pause","admin_pause_draft",{p_league_id:LEAGUE_UUID})}>⏸ Pause draft</button>
+            :<button className="dr-btn dr-gold" disabled={!!busy} onClick={()=>act("resume","admin_resume_draft",{p_league_id:LEAGUE_UUID})}>▶ Resume draft</button>}
+          {!activeItem&&status==="active"&&<button className="dr-btn dr-ghost" disabled={!!busy} onClick={pass}>Skip {currentUserId===myUserId?"my":"this"} turn</button>}
+          {!activeItem&&soldItems.length>0&&<button className="dr-btn dr-ghost" disabled={!!busy} onClick={()=>{const last=[...soldItems].sort((a,b)=>String(b.resolved_at).localeCompare(String(a.resolved_at)))[0];if(window.confirm(`Undo the last sale (${last.universe_films?.title||"film"} to ${teamOf(last.current_high_bidder)} for ${fmtM(last.current_high_bid)})? The money goes back and the film returns to the pool.`))act("undo","admin_undo_last_sale",{p_league_id:LEAGUE_UUID},t=>setMsg({text:`Undid the sale of ${t||"that film"}.`,error:false}));}}>↶ Undo last sale</button>}
+          {activeItem&&<button className="dr-btn dr-danger" disabled={!!busy} onClick={()=>{if(window.confirm("Cancel this lot? Nobody gets the film and the nominator can pick again."))act("cancel","admin_cancel_draft_item",{p_league_id:LEAGUE_UUID,p_draft_item_id:activeItem.id});}}>Cancel this lot</button>}
+          {!activeItem&&<button className="dr-btn dr-danger" disabled={!!busy} onClick={()=>{if(window.confirm("End the live draft now? This locks the draft for everyone."))act("end","admin_end_draft",{p_league_id:LEAGUE_UUID});}}>End draft</button>}
+        </div>
+      </Collapse>
+    </div>
+  );
+
+  // ── LOBBY ──
+  if(!draftSession||status==="setup"){
+    const configured=!!draftSession;
+    return(
+      <div className="dr-room">
+        {msgBox}
+        <div className="dr-hero" style={{...card,padding:"26px 20px",textAlign:"center",marginBottom:16,background:"radial-gradient(120% 120% at 50% 0%, rgba(212,168,67,0.16), transparent 60%), linear-gradient(180deg,#15151f,#0f0f18)"}}>
+          <div style={{display:"inline-flex",alignItems:"center",gap:7,fontSize:10,fontWeight:800,letterSpacing:"0.2em",color:"#d4a843",padding:"4px 10px",border:"1px solid rgba(212,168,67,0.35)",borderRadius:20,marginBottom:12}}><span className="dr-live-dot" style={{background:"#d4a843"}}/>DRAFT LOBBY</div>
+          <div style={{fontSize:"clamp(1.5rem,6vw,2.1rem)",fontWeight:900,color:"#f4f4fa",letterSpacing:"-0.01em",lineHeight:1.1}}>The auction opens soon</div>
+          <div style={{fontSize:13,color:"#8a8a9e",marginTop:8}}>{inRoom} of {turnOrder.length} in the room</div>
+          <div style={{display:"flex",justifyContent:"center",marginTop:14,paddingLeft:6}}>
+            {turnOrder.map(uid=>(<div key={uid} title={teamOf(uid)} style={{width:34,height:34,borderRadius:"50%",marginLeft:-6,border:`2px solid ${online(uid)?colorOf(uid):"#2a2a3e"}`,background:"#12121c",display:"flex",alignItems:"center",justifyContent:"center",fontSize:11,fontWeight:800,color:online(uid)?colorOf(uid):"#4a4a5e",opacity:online(uid)?1:0.6,transition:"all .4s"}}>{(teamOf(uid)||"?").split(/\s+/).map(w=>w[0]).slice(0,2).join("").toUpperCase()}</div>))}
           </div>
         </div>
-      )}
-
-      {draftSession.status==="active"&&activeItem&&(
-        <div style={{padding:16,borderRadius:10,background:"#111119",border:"1px solid #222233",marginBottom:16}}>
-          <div style={{fontSize:15,fontWeight:700,color:"#e8e8f0",marginBottom:4}}>{activeItem.universe_films?.title||activeItem.imdb_id}</div>
-          <div style={{fontSize:11,color:"#6a6a7e",marginBottom:12}}>Nominated by {nameFor(activeItem.nominated_by)}{activeItem.universe_films?.release_date?` · releases ${activeItem.universe_films.release_date}`:""}</div>
-          <div style={{fontSize:13,color:"#8a8a9e",marginBottom:10}}>
-            Current high bid: <span style={{color:"#d4a843",fontWeight:700,fontFamily:"monospace"}}>{activeItem.current_high_bid!=null?`$${activeItem.current_high_bid}M`:"No bids yet"}</span>
-            {activeItem.current_high_bidder?<> — {nameFor(activeItem.current_high_bidder)}</>:null}
-          </div>
-          <div style={{display:"flex",gap:8,marginBottom:12}}>
-            <input type="number" value={bidAmount} onChange={e=>setBidAmount(e.target.value)} placeholder={`Bid ($M, min $${activeItem.current_high_bid!=null?Number(activeItem.current_high_bid)+1:(leagueContext?.min_bid||1)}M)`}
-              style={{flex:1,padding:"9px 12px",borderRadius:7,border:"1px solid #2a2a3a",background:"#0e0e16",color:"#e8e8f0",fontSize:13,boxSizing:"border-box"}}/>
-            <button onClick={doBid} disabled={bidding} style={{padding:"9px 20px",borderRadius:7,border:"none",background:"#d4a843",color:"#0d0d14",fontSize:12,fontWeight:700,cursor:"pointer",opacity:bidding?0.6:1}}>
-              {bidding?"Bidding…":"Bid"}
-            </button>
-          </div>
-          {isAdmin&&<button onClick={doCancelItem} style={{padding:"6px 14px",borderRadius:7,border:"1px solid rgba(239,68,68,0.3)",background:"rgba(239,68,68,0.06)",color:"#ef4444",fontSize:11,fontWeight:700,cursor:"pointer"}}>Cancel nomination (admin)</button>}
-          <div style={{marginTop:14,paddingTop:12,borderTop:"1px solid #222233"}}>
-            <div style={{fontSize:10,fontWeight:700,color:"#6a6a7e",textTransform:"uppercase",letterSpacing:"0.08em",marginBottom:8}}>Bids</div>
-            {bids.length===0&&<div style={{fontSize:12,color:"#6a6a7e"}}>No bids yet.</div>}
-            {bids.map(b=>(
-              <div key={b.id} style={{display:"flex",justifyContent:"space-between",fontSize:12,padding:"4px 0",color:"#8a8a9e"}}>
-                <span>{nameFor(b.user_id)}</span>
-                <span style={{fontFamily:"monospace",color:"#d4a843"}}>${b.amount}M</span>
-              </div>
+        <div style={{display:"grid",gridTemplateColumns:"repeat(3,1fr)",gap:8,marginBottom:16}}>
+          {[["1","Nominate","On your turn, put a film up and open the bidding."],["2","Bid","Everyone bids live. A late bid resets the clock."],["3","Sold","When the clock hits zero, the high bid wins."]].map(([n,t,d])=>(
+            <div key={n} style={{...card,padding:"12px 10px"}}>
+              <div style={{width:22,height:22,borderRadius:"50%",background:"rgba(212,168,67,0.14)",color:"#d4a843",fontSize:11,fontWeight:800,display:"flex",alignItems:"center",justifyContent:"center",marginBottom:6}}>{n}</div>
+              <div style={{fontSize:13,fontWeight:800,color:"#ececf4"}}>{t}</div>
+              <div style={{fontSize:11,color:"#8a8a9e",lineHeight:1.4,marginTop:2}}>{d}</div>
+            </div>
+          ))}
+        </div>
+        <div style={{...card,padding:14,marginBottom:16}}>
+          <div style={{...label,marginBottom:10}}>House rules</div>
+          <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(120px,1fr))",gap:10}}>
+            {[["Budget",fmtM(L.budget||0)],["Minimum bid",fmtM(minBid)],["Maximum bid",maxBidRule!=null?fmtM(maxBidRule):"None"],["Bid clock",configured?`${draftSession.timer_seconds}s`:"—"],["Late-bid reset",configured?`${draftSession.soft_close_seconds}s`:"—"],["Time to nominate",configured?`${draftSession.nomination_timeout_seconds}s`:"—"]].map(([k,v])=>(
+              <div key={k}><div style={{fontSize:10,color:"#6a6a7e",textTransform:"uppercase",letterSpacing:"0.08em"}}>{k}</div><div style={{fontFamily:"monospace",fontSize:15,fontWeight:700,color:"#e8e8f0",marginTop:2}}>{v}</div></div>
             ))}
           </div>
         </div>
-      )}
+        <div style={{...label,marginBottom:8}}>Nomination order</div>
+        {turnStrip}
+        {isAdmin?(
+          <div style={{display:"flex",gap:10,flexWrap:"wrap",marginTop:6}}>
+            {configured&&<button className="dr-btn dr-gold dr-big" disabled={!!busy} onClick={()=>{if(window.confirm("Start the live draft now? Everyone in the room goes straight to the first nomination."))act("start","start_draft",{p_league_id:LEAGUE_UUID});}}>{busy==="start"?"Starting…":"Start the draft"}</button>}
+            <button className="dr-btn dr-ghost dr-big" onClick={onGoToManage}>{configured?"Edit order & timers":"Set up the draft"}</button>
+          </div>
+        ):(
+          <div style={{textAlign:"center",color:"#8a8a9e",fontSize:13,padding:"14px 0"}}>Waiting for the commissioner to start the draft<span className="dr-dots"><span>.</span><span>.</span><span>.</span></span></div>
+        )}
+      </div>
+    );
+  }
 
-      {draftSession.status==="active"&&!activeItem&&!isMyTurn&&(
-        <div style={{padding:16,borderRadius:10,background:"#0e0e16",border:"1px solid #222233",marginBottom:16,textAlign:"center",color:"#6a6a7e",fontSize:13}}>
-          Waiting for {nameFor(currentUserId)} to nominate a film…
-          {isAdmin&&<div style={{marginTop:10}}><button onClick={doPass} style={{padding:"6px 14px",borderRadius:7,border:"1px solid #222233",background:"transparent",color:"#6a6a7e",fontSize:11,fontWeight:700,cursor:"pointer"}}>Skip their turn (admin)</button></div>}
+  // ── RECAP ──
+  if(status==="completed"){
+    const sales=[...soldItems].sort((a,b)=>Number(b.current_high_bid)-Number(a.current_high_bid));
+    const top=sales[0],cheap=sales[sales.length-1];
+    const total=picks.reduce((s,p)=>s+Number(p.bid||0),0);
+    return(
+      <div className="dr-room">
+        <div className="dr-hero" style={{...card,padding:"26px 20px",textAlign:"center",marginBottom:16,position:"relative",overflow:"hidden",background:"radial-gradient(120% 120% at 50% 0%, rgba(212,168,67,0.22), transparent 60%), linear-gradient(180deg,#17151a,#0f0f18)"}}>
+          <span style={{position:"absolute",inset:0,pointerEvents:"none"}}><Sparkler width={600} height={140} particleCount={22} intervalMs={2600}/></span>
+          <div style={{fontSize:10,fontWeight:800,letterSpacing:"0.24em",color:"#d4a843",marginBottom:8}}>THAT'S A WRAP</div>
+          <div style={{fontSize:"clamp(1.6rem,6.5vw,2.3rem)",fontWeight:900,color:"#f4f4fa",lineHeight:1.05}}>Draft complete</div>
+          <div style={{fontSize:13,color:"#8a8a9e",marginTop:8}}>{picks.length} films · {fmtM(total)} spent across {turnOrder.length} studios</div>
+          {onGoToStandings&&<button className="dr-btn dr-gold" style={{marginTop:16}} onClick={onGoToStandings}>See the standings →</button>}
+        </div>
+        {top&&<div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10}}>
+          {[["Biggest buy",top],["Best bargain",cheap]].map(([k,it])=>(
+            <div key={k} style={{...card,padding:0,overflow:"hidden"}}>
+              <div style={{height:64,background:filmArt(it.universe_films?.title)}}/>
+              <div style={{padding:"10px 12px"}}>
+                <div style={label}>{k}</div>
+                <div style={{fontSize:14,fontWeight:800,color:"#f0f0f6",marginTop:4,lineHeight:1.2}}>{it.universe_films?.title||it.imdb_id}</div>
+                <div style={{fontSize:12,color:"#8a8a9e",marginTop:2}}>{teamOf(it.current_high_bidder)} · <span style={{fontFamily:"monospace",color:"#d4a843"}}>{fmtM(it.current_high_bid)}</span></div>
+              </div>
+            </div>
+          ))}
+        </div>}
+        {board}
+      </div>
+    );
+  }
+
+  // ── LIVE ──
+  const title=activeItem?.universe_films?.title||activeItem?.imdb_id||"";
+  const quick=high==null?[minBid,minBid+5,minBid+10]:[high+1,high+5,high+10];
+  const bidState=!activeItem?null:iLead?"winning":iWasBidding?"outbid":null;
+  return(
+    <div className="dr-room">
+      {/* status bar */}
+      <div style={{display:"flex",alignItems:"center",gap:10,marginBottom:12}}>
+        <div style={{display:"inline-flex",alignItems:"center",gap:7,fontSize:10,fontWeight:800,letterSpacing:"0.18em",padding:"5px 10px",borderRadius:20,border:`1px solid ${paused?"#3a3a50":"rgba(239,68,68,0.45)"}`,color:paused?"#a8a8bc":"#fca5a5",background:paused?"#15151f":"rgba(239,68,68,0.08)"}}>
+          <span className={paused?"":"dr-live-dot"} style={{width:7,height:7,borderRadius:"50%",background:paused?"#6a6a7e":"#ef4444"}}/>{paused?"PAUSED":"LIVE"}
+        </div>
+        <div style={{fontSize:12,color:"#8a8a9e"}}>Lot <b style={{color:"#e8e8f0"}}>{Math.max(1,lotNo)}</b></div>
+        <div style={{marginLeft:"auto",textAlign:"right",lineHeight:1.15}}>
+          <div style={{fontFamily:"monospace",fontSize:14,fontWeight:800,color:"#e8e8f0"}}><TickerNumber value={myRemaining} formatter={v=>fmtM(Math.round(v))}/></div>
+          <div style={{fontSize:9,color:"#6a6a7e",letterSpacing:"0.1em",textTransform:"uppercase"}}>your budget</div>
+        </div>
+        {soundBtn}
+      </div>
+      {msgBox}
+      {paused&&<div className="dr-pop" style={{padding:"10px 14px",borderRadius:10,marginBottom:12,background:"#15151f",border:"1px solid #2e2e44",color:"#c8c8d8",fontSize:13,textAlign:"center"}}>⏸ The commissioner paused the draft. The clock is frozen.</div>}
+
+      {/* stage */}
+      {activeItem?(
+        <div key={activeItem.id} className="dr-stage" style={{...card,overflow:"hidden",marginBottom:14,position:"relative",borderColor:bidState==="winning"?"rgba(52,211,153,0.5)":bidState==="outbid"?"rgba(239,68,68,0.45)":"#232336",transition:"border-color .3s",opacity:paused?0.75:1}}>
+          <div className="dr-art" style={{background:filmArt(title),padding:"18px 16px 16px",position:"relative",minHeight:150,display:"flex",gap:14,alignItems:"flex-end"}}>
+            <div style={{position:"absolute",inset:0,background:"linear-gradient(180deg,transparent 30%,rgba(10,10,16,0.85))"}}/>
+            <div style={{position:"relative",flex:1,minWidth:0}}>
+              <div style={{fontSize:9,fontWeight:800,letterSpacing:"0.2em",color:"rgba(255,255,255,0.7)",marginBottom:6}}>NOW BIDDING · LOT {lotNo}</div>
+              <div className="dr-title" style={{fontSize:"clamp(1.35rem,5.5vw,1.9rem)",fontWeight:900,color:"#fff",lineHeight:1.05,letterSpacing:"-0.01em",textShadow:"0 2px 18px rgba(0,0,0,0.5)"}}>{title}</div>
+              <div style={{fontSize:11.5,color:"rgba(255,255,255,0.72)",marginTop:6}}>{activeItem.universe_films?.release_date?`Opens ${fmtDay(activeItem.universe_films.release_date)}`:""} · nominated by <b style={{color:"#fff"}}>{teamOf(activeItem.nominated_by)}</b></div>
+            </div>
+            <div style={{position:"relative"}} key={"ext"+extended}>
+              <CountdownRing endsAt={activeItem.ends_at} totalMs={(draftSession.timer_seconds||60)*1000} paused={paused} pausedMs={draftSession.paused_item_ms} skewRef={skewRef} softMs={(draftSession.soft_close_seconds||10)*1000}/>
+              {extended>0&&!paused&&<div className="dr-ext" style={{position:"absolute",top:-6,left:"50%",transform:"translateX(-50%)",fontSize:10,fontWeight:800,padding:"2px 7px",borderRadius:6,background:"#ef4444",color:"#fff",whiteSpace:"nowrap"}}>+ TIME</div>}
+            </div>
+          </div>
+          <div style={{padding:16}}>
+            <div style={{display:"flex",alignItems:"flex-end",justifyContent:"space-between",gap:12,marginBottom:12}}>
+              <div>
+                <div style={label}>High bid</div>
+                <div key={"hb"+high} className="dr-bidflash" style={{fontFamily:"monospace",fontSize:"clamp(2rem,9vw,2.6rem)",fontWeight:900,color:"#d4a843",lineHeight:1}}>{high!=null?fmtM(high):"—"}</div>
+                {leader&&<div style={{display:"flex",alignItems:"center",gap:6,fontSize:12,color:"#c8c8d8",marginTop:4}}><span style={{width:8,height:8,borderRadius:2,background:colorOf(leader)}}/>{leader===myUserId?<b style={{color:"#34d399"}}>You</b>:<b>{teamOf(leader)}</b>}</div>}
+              </div>
+              {bidState&&<div key={bidState+outbidFlash} className={bidState==="outbid"?"dr-shake":"dr-pop"} style={{fontSize:11,fontWeight:800,letterSpacing:"0.1em",padding:"7px 11px",borderRadius:9,background:bidState==="winning"?"rgba(52,211,153,0.12)":"rgba(239,68,68,0.12)",color:bidState==="winning"?"#34d399":"#fca5a5",border:`1px solid ${bidState==="winning"?"rgba(52,211,153,0.35)":"rgba(239,68,68,0.35)"}`}}>{bidState==="winning"?"YOU'RE WINNING":"OUTBID"}</div>}
+            </div>
+            {iLead?(
+              <div style={{padding:"12px 14px",borderRadius:10,background:"rgba(52,211,153,0.06)",border:"1px dashed rgba(52,211,153,0.3)",color:"#9fe7c8",fontSize:12.5,textAlign:"center"}}>You hold the high bid. Sit tight, or watch for a late challenger.</div>
+            ):(
+              <>
+                <div style={{display:"grid",gridTemplateColumns:"repeat(3,1fr)",gap:8,marginBottom:8}}>
+                  {quick.map((amt,i)=>{const can=amt<=myMax&&!paused;return(
+                    <button key={i} className="dr-btn dr-quick" disabled={!can||!!busy} onClick={()=>bid(amt)}>
+                      <span style={{fontFamily:"monospace",fontSize:16,fontWeight:900}}>{fmtM(amt)}</span>
+                      <span style={{fontSize:9.5,opacity:0.75,letterSpacing:"0.08em"}}>{high==null?(i===0?"OPEN":`+${amt-minBid}`):`+${amt-high}`}</span>
+                    </button>);})}
+                </div>
+                <form onSubmit={e=>{e.preventDefault();const a=Number(customBid);if(!customBid||!isFinite(a)){setMsg({text:"Enter a bid amount.",error:true});return;}bid(a);}} style={{display:"flex",gap:8}}>
+                  <div style={{flex:1,position:"relative"}}>
+                    <span style={{position:"absolute",left:12,top:"50%",transform:"translateY(-50%)",color:"#6a6a7e",fontFamily:"monospace"}}>$</span>
+                    <input type="number" inputMode="decimal" value={customBid} onChange={e=>setCustomBid(e.target.value)} placeholder={`${nextMin} or more`} disabled={paused}
+                      style={{width:"100%",padding:"11px 34px 11px 24px",borderRadius:10,border:"1px solid #2a2a3e",background:"#0b0b12",color:"#e8e8f0",fontSize:14,fontFamily:"monospace",boxSizing:"border-box"}}/>
+                    <span style={{position:"absolute",right:12,top:"50%",transform:"translateY(-50%)",color:"#6a6a7e",fontFamily:"monospace"}}>M</span>
+                  </div>
+                  <button type="submit" className="dr-btn dr-gold" disabled={!!busy||paused}>{busy==="bid"?"…":"Bid"}</button>
+                </form>
+                <div style={{fontSize:11,color:"#6a6a7e",marginTop:8}}>Your max bid right now: <span style={{fontFamily:"monospace",color:"#a8a8bc"}}>{fmtM(myMax)}</span></div>
+              </>
+            )}
+            <div style={{marginTop:14,paddingTop:12,borderTop:"1px solid #1c1c2a"}}>
+              <div style={{...label,marginBottom:6}}>Bids</div>
+              <div style={{maxHeight:180,overflowY:"auto"}} className="dr-scroll">
+                {bids.map((b,i)=>(
+                  <div key={b.id} className={i===0?"dr-row-in":""} style={{display:"flex",alignItems:"center",gap:8,fontSize:12.5,padding:"5px 0",opacity:i===0?1:Math.max(0.35,1-i*0.12)}}>
+                    <span style={{width:7,height:7,borderRadius:2,background:colorOf(b.user_id),flexShrink:0}}/>
+                    <span style={{color:b.user_id===myUserId?"#34d399":"#d6d6e2",fontWeight:i===0?700:500}}>{b.user_id===myUserId?"You":teamOf(b.user_id)}</span>
+                    <span style={{marginLeft:"auto",fontFamily:"monospace",color:i===0?"#d4a843":"#8a8a9e",fontWeight:i===0?800:500}}>{fmtM(b.amount)}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      ):isMyTurn?(
+        <div className="dr-pop" style={{...card,padding:16,marginBottom:14,borderColor:"rgba(212,168,67,0.55)",boxShadow:"0 0 0 1px rgba(212,168,67,0.18), 0 12px 40px rgba(212,168,67,0.08)"}}>
+          <div style={{display:"flex",alignItems:"center",gap:14,marginBottom:14}}>
+            <div style={{flex:1}}>
+              <div style={{fontSize:10,fontWeight:800,letterSpacing:"0.2em",color:"#d4a843"}}>YOUR TURN</div>
+              <div style={{fontSize:20,fontWeight:900,color:"#f4f4fa",marginTop:2}}>Put a film up for auction</div>
+              <div style={{fontSize:12,color:"#8a8a9e",marginTop:3}}>You open the bidding, so you'll hold it unless someone beats you.</div>
+            </div>
+            {draftSession.nomination_ends_at&&<CountdownRing endsAt={draftSession.nomination_ends_at} totalMs={(draftSession.nomination_timeout_seconds||30)*1000} paused={paused} pausedMs={draftSession.paused_nom_ms} skewRef={skewRef} softMs={8000} size={72} label="to pick"/>}
+          </div>
+          <input value={nomSearch} onChange={e=>{setNomSearch(e.target.value);setNomSelected(null);}} placeholder="Search films…" autoFocus
+            style={{width:"100%",padding:"11px 14px",borderRadius:10,border:"1px solid #2a2a3e",background:"#0b0b12",color:"#e8e8f0",fontSize:14,marginBottom:8,boxSizing:"border-box"}}/>
+          {!nomSelected&&(
+            <div className="dr-scroll" style={{maxHeight:230,overflowY:"auto",borderRadius:10,border:"1px solid #1f1f30",background:"#0b0b12",marginBottom:10}}>
+              {candidates().map(f=>(
+                <button key={f.id} className="dr-film" onClick={()=>{setNomSelected(f);setNomSearch(f.title);}}>
+                  <span style={{width:28,height:38,borderRadius:4,background:filmArt(f.title),flexShrink:0}}/>
+                  <span style={{flex:1,minWidth:0,textAlign:"left"}}><span style={{display:"block",color:"#e8e8f0",fontWeight:600,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>{f.title}</span><span style={{fontSize:11,color:"#6a6a7e"}}>{fmtDay(f.release_date)}</span></span>
+                </button>
+              ))}
+              {candidates().length===0&&<div style={{padding:"12px 14px",fontSize:12,color:"#6a6a7e"}}>No eligible films match.</div>}
+            </div>
+          )}
+          {nomSelected&&(
+            <div className="dr-pop" style={{display:"flex",gap:12,alignItems:"center",padding:12,borderRadius:12,background:"#0b0b12",border:"1px solid #2a2a3e",marginBottom:10}}>
+              <span style={{width:44,height:60,borderRadius:6,background:filmArt(nomSelected.title),flexShrink:0}}/>
+              <div style={{flex:1,minWidth:0}}>
+                <div style={{fontSize:14,fontWeight:800,color:"#f0f0f6"}}>{nomSelected.title}</div>
+                <div style={{fontSize:11,color:"#6a6a7e"}}>{fmtDay(nomSelected.release_date)}</div>
+              </div>
+              <div style={{textAlign:"center"}}>
+                <div style={{fontSize:9,color:"#6a6a7e",letterSpacing:"0.1em",textTransform:"uppercase",marginBottom:4}}>Opening bid</div>
+                <div style={{display:"flex",alignItems:"center",gap:6}}>
+                  <button className="dr-step" onClick={()=>setOpeningBid(b=>Math.max(minBid,b-5))} disabled={openingBid<=minBid}>−</button>
+                  <span style={{fontFamily:"monospace",fontWeight:900,fontSize:16,color:"#d4a843",minWidth:56,textAlign:"center"}}>{fmtM(openingBid)}</span>
+                  <button className="dr-step" onClick={()=>setOpeningBid(b=>Math.min(myMax,b+5))} disabled={openingBid+5>myMax}>+</button>
+                </div>
+              </div>
+            </div>
+          )}
+          <div style={{display:"flex",gap:8}}>
+            <button className="dr-btn dr-gold dr-big" style={{flex:1}} onClick={nominate} disabled={!nomSelected||!!busy||paused}>{busy==="nominate"?"Opening the bidding…":nomSelected?`Nominate · open at ${fmtM(openingBid)}`:"Pick a film to nominate"}</button>
+            <button className="dr-btn dr-ghost" onClick={pass} disabled={!!busy||paused}>Pass</button>
+          </div>
+        </div>
+      ):(
+        <div style={{...card,padding:"22px 16px",marginBottom:14,display:"flex",alignItems:"center",gap:16}}>
+          {draftSession.nomination_ends_at&&<CountdownRing endsAt={draftSession.nomination_ends_at} totalMs={(draftSession.nomination_timeout_seconds||30)*1000} paused={paused} pausedMs={draftSession.paused_nom_ms} skewRef={skewRef} softMs={8000} size={72} label="to pick"/>}
+          <div style={{flex:1,minWidth:0}}>
+            <div style={{fontSize:10,fontWeight:800,letterSpacing:"0.2em",color:"#6a6a7e"}}>ON THE CLOCK</div>
+            <div style={{display:"flex",alignItems:"center",gap:8,marginTop:4}}><span style={{width:10,height:10,borderRadius:3,background:colorOf(currentUserId)}}/><span style={{fontSize:19,fontWeight:900,color:"#f4f4fa",whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>{teamOf(currentUserId)}</span></div>
+            <div style={{fontSize:12,color:"#8a8a9e",marginTop:3}}>{personOf(currentUserId)||"They"} {paused?"will pick when the draft resumes":<>{"is choosing a film"}<span className="dr-dots"><span>.</span><span>.</span><span>.</span></span></>}</div>
+          </div>
         </div>
       )}
 
-      {budgets.length>0&&<div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:8,marginBottom:16}}>
-        {budgets.map(b=>(
-          <div key={b.user_id} style={{padding:"8px 10px",borderRadius:7,background:"#111119",border:"1px solid #1a1a28",fontSize:12}}>
-            <div style={{color:"#e8e8f0",fontWeight:600}}>{b.team_name}</div>
-            <div style={{color:"#6a6a7e",fontFamily:"monospace"}}>${b.remaining}M left of ${b.budget}M</div>
+      {sold&&<div className="dr-sold-wrap" aria-live="polite">
+        <div className="dr-sold-card" style={{background:filmArt(sold.title)}}>
+          <div style={{position:"absolute",inset:0,background:"rgba(8,8,12,0.55)"}}/>
+          <div style={{position:"relative"}}>
+            <div className="dr-stamp">SOLD</div>
+            <div style={{fontSize:17,fontWeight:900,color:"#fff",marginTop:10,lineHeight:1.15}}>{sold.title}</div>
+            <div style={{fontSize:13,color:"rgba(255,255,255,0.85)",marginTop:4}}>{sold.mine?"to you":`to ${sold.team}`} for <b style={{fontFamily:"monospace",color:"#fde68a"}}>{fmtM(sold.price)}</b></div>
+          </div>
+        </div>
+      </div>}
+
+      <div style={{...label,marginBottom:8}}>Nomination order</div>
+      {turnStrip}
+      {board}
+
+      {history.length>0&&<div style={{marginTop:18}}>
+        <div style={{...label,marginBottom:8}}>Lot history</div>
+        {history.slice(0,12).map(h=>(
+          <div key={h.id} style={{display:"flex",alignItems:"center",gap:10,padding:"8px 10px",borderRadius:9,background:"#111119",border:"1px solid #1a1a28",marginBottom:4}}>
+            <span style={{width:6,height:22,borderRadius:2,background:h.status==="sold"?colorOf(h.current_high_bidder):"#2a2a3e"}}/>
+            <div style={{flex:1,minWidth:0,fontSize:12.5,color:"#e8e8f0",whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>{h.universe_films?.title||h.imdb_id}</div>
+            <div style={{fontSize:11,fontFamily:"monospace",color:h.status==="sold"?"#d4a843":"#6a6a7e"}}>{h.status==="sold"?`${teamOf(h.current_high_bidder)} · ${fmtM(h.current_high_bid)}`:h.status==="undone"?"undone":h.status==="cancelled"?"cancelled":"no bids"}</div>
           </div>
         ))}
       </div>}
-
-      <div>
-        <div style={{fontSize:11,fontWeight:700,color:"#6a6a7e",textTransform:"uppercase",letterSpacing:"0.08em",marginBottom:10}}>History</div>
-        {history.length===0&&<div style={{fontSize:12,color:"#6a6a7e"}}>Nothing resolved yet.</div>}
-        {history.map(h=>(
-          <div key={h.id} style={{display:"flex",alignItems:"center",gap:10,padding:"8px 10px",background:"#111119",border:"1px solid #1a1a28",borderRadius:6,marginBottom:4}}>
-            <div style={{flex:1,fontSize:12,color:"#e8e8f0"}}>{h.universe_films?.title||h.imdb_id}</div>
-            <div style={{fontSize:11,color:h.status==="sold"?"#34d399":h.status==="unsold"?"#f59e0b":"#6a6a7e",fontFamily:"monospace"}}>{h.status==="sold"?`${nameFor(h.current_high_bidder)} — $${h.current_high_bid}M`:h.status}</div>
-          </div>
-        ))}
-      </div>
-
-      {isAdmin&&draftSession.status==="active"&&!activeItem&&(
-        <div style={{marginTop:16,textAlign:"right"}}>
-          <button onClick={doEndDraft} style={{padding:"8px 16px",borderRadius:7,border:"1px solid rgba(239,68,68,0.3)",background:"rgba(239,68,68,0.06)",color:"#ef4444",fontSize:12,fontWeight:700,cursor:"pointer"}}>End Draft (admin)</button>
-        </div>
-      )}
+      {adminPanel}
     </div>
   );
 }
