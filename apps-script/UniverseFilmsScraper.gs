@@ -240,6 +240,12 @@ function scrapeUniverseFilms() {
   var existingFilms = ufFetchExistingFilms();
   if (!existingFilms) { Logger.log("FAILED to load the existing film list -- nothing changed."); return; }
   Logger.log("Existing films in Supabase: " + Object.keys(existingFilms).length);
+  // Same film, different title: TMDb's title can differ from the Universe's (all caps, accents,
+  // a retitle -- "THE FURTHER MIS-ADVENTURES OF CLIFF BOOTH", "Karōshi"). Matching by title alone
+  // made those look new, and the insert then hit the unique imdb_id and emailed an alert every
+  // run. The IMDb id is the real identity, so a title miss is re-checked against it.
+  var existingByImdb = {};
+  Object.keys(existingFilms).forEach(function(k) { if (existingFilms[k].imdb_id) existingByImdb[existingFilms[k].imdb_id] = existingFilms[k]; });
   var seenThisRun = {}; // two different films can share a title; the first one wins so dates don't flip-flop
 
   var added = [], updated = [], skippedShorts = [], failed = [];
@@ -300,10 +306,26 @@ function scrapeUniverseFilms() {
         }
 
         var newImdbId = (details.external_ids && details.external_ids.imdb_id) || null;
+        var sameFilm = newImdbId && existingByImdb[newImdbId];
+        if (sameFilm) {
+          // Already in the Universe under another title. Keep the Universe's title (it's the one
+          // leagues see); only pick up a corrected release date, same as a title match would.
+          if (r.release_date && r.release_date !== sameFilm.release_date && sameFilm.id) {
+            if (ufUpdateFilm(sameFilm.id, r.release_date, null)) {
+              updated.push(sameFilm.title + " (TMDb: " + r.title + "): " + (sameFilm.release_date || "no date") + " -> " + r.release_date);
+              sameFilm.release_date = r.release_date;
+            } else {
+              failed.push(sameFilm.title + " (update)");
+            }
+          }
+          Utilities.sleep(250);
+          return;
+        }
         var ok = ufInsertFilm(r.title, r.release_date || null, newImdbId);
         if (ok) {
           added.push(r.title + (r.release_date ? " (" + r.release_date + ")" : ""));
           existingFilms[normalized] = { id: null, title: r.title, release_date: r.release_date || null, imdb_id: newImdbId };
+          if (newImdbId) existingByImdb[newImdbId] = existingFilms[normalized];
         } else {
           failed.push(r.title);
         }

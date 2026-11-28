@@ -642,6 +642,9 @@ function gdApprove(action, title, tmdbId, exp, sig, over) {
   var d = ufTmdbFilmDetails(tmdbId);
   if (!d) return "Couldn't reach TMDb. Try the link again in a minute.";
   var imdb = d.external_ids ? (d.external_ids.imdb_id || null) : null;
+  var already = null;
+  if (imdb) Object.keys(existing).forEach(function(k) { if (existing[k].imdb_id === imdb) already = existing[k]; });
+  if (already) return title + " is already in the Universe as “" + already.title + "”. Nothing was added.";
   var addTitle = over.title || title, addDate = over.date || d.release_date || null;
   if (!ufInsertFilm(addTitle, addDate, imdb)) return "The database refused the add (is this film already in under another title?). Nothing was changed.";
   state[key] = { status: "added", addedAt: new Date().toISOString(), by: "email" };
