@@ -1503,8 +1503,14 @@ function App(){
 
   // Dev toggle removed — endgame triggers automatically on Jan 1, 2027 or when ≤5 films unreleased
 
+  // Draft mode: while a live draft is set up or running, the league page IS the draft -- no
+  // tabs, no season header or stat tiles (there's nothing in them yet), its own look. Once the
+  // draft ends the normal league page comes back (with the recap in the Draft Room tab).
+  const draftMode = draftLive && liveStatus!=="loading";
+  const wasDraftModeRef=useRef(false);
+  useEffect(()=>{ if(wasDraftModeRef.current&&!draftMode) setTab("draft"); wasDraftModeRef.current=draftMode; },[draftMode]);
   return(
-    <div style={{background:theme.bg,minHeight:"100vh",color:theme.text,fontFamily:"'Helvetica Neue',-apple-system,sans-serif",transition:"background 0.5s ease"}}>
+    <div style={{background:draftMode?"radial-gradient(120% 55% at 50% -8%, rgba(212,168,67,0.13), transparent 62%), radial-gradient(70% 45% at 100% 100%, rgba(139,92,246,0.07), transparent 60%), #07070b":theme.bg,minHeight:"100vh",color:theme.text,fontFamily:"'Helvetica Neue',-apple-system,sans-serif",transition:"background 0.5s ease"}}>
       {/* Endgame top accent bar */}
       {endgameActive&&<div className="endgame-accent-bar" style={{position:"fixed",top:0,left:0,right:0,height:3,background:"linear-gradient(90deg, transparent, #d4a843 20%, #fbbf24 50%, #d4a843 80%, transparent)",zIndex:100,pointerEvents:"none"}}/>}
       {/* League nav header - shown for all UUID-based leagues */}
@@ -1567,6 +1573,15 @@ function App(){
       {/* Settings panel */}
       {!PUBLIC_VIEW_MODE&&showSettings&&<SettingsPanel membership={membership} leagueCtx={leagueCtx} onClose={()=>setShowSettings(false)}/>}
       <div style={{maxWidth:900,margin:"0 auto",padding:"8px 12px 40px"}}>
+        {draftMode?(
+        <div style={{textAlign:"center",padding:"24px 0 16px"}} className="dr-pop">
+          <div style={{display:"inline-flex",alignItems:"center",gap:10,fontSize:10,fontWeight:800,letterSpacing:"0.32em",color:"#d4a843"}}>
+            <span style={{width:22,height:1,background:"linear-gradient(90deg,transparent,rgba(212,168,67,0.7))"}}/>THE AUCTION DRAFT<span style={{width:22,height:1,background:"linear-gradient(90deg,rgba(212,168,67,0.7),transparent)"}}/>
+          </div>
+          <h1 style={{fontSize:"clamp(1.7rem,6.5vw,2.7rem)",fontWeight:900,color:"#f6f6fb",margin:"10px 0 0",letterSpacing:"-0.015em",lineHeight:1.05}}>{leagueCtx?.name||"League"}</h1>
+          <div style={{fontSize:11,color:"#8a8a9e",marginTop:8,letterSpacing:"0.22em",textTransform:"uppercase"}}>Season {seasonNumberLabel} &middot; {seasonYearLabel}</div>
+        </div>
+        ):(
         <div style={{textAlign:"center",padding:"28px 0 16px"}}>
           {endgameActive?(
             <>
@@ -1586,6 +1601,7 @@ function App(){
             <span style={{fontSize:10,color:theme.textMuted,fontFamily:"monospace",letterSpacing:"0.1em"}}>{liveStatus==="live"?(FINAL_RESULT?"FINAL":endgameActive?"LIVE · FINAL ACT":"LIVE"):liveStatus==="loading"?"CONNECTING":"OFFLINE"}</span>
           </div>
         </div>
+        )}
 
         {liveStatus==="loading"?(
           // Real film/roster data (EXEC_COLORS, DISPLAY, PLAYER_NAMES) only
@@ -1606,6 +1622,15 @@ function App(){
             // Manual Entry goes straight to the Manage tab's Add Picks.
             if(mode==="manual"){setOpenPicksNext(true);setTab("manage");}
           }}/>
+        ):draftMode?(
+          (tab==="manage"&&isAdmin)?(
+            <div key="draft-manage" style={{animation:"fadeSlideUp 0.4s ease-out both"}}>
+              <button onClick={()=>setTab("draft")} className="dr-btn dr-ghost" style={{marginBottom:14}}>← Back to the Draft Room</button>
+              <ManageTab leagueContext={leagueCtx} members={leagueMembers} userMembership={membership} draftSession={draftSession} refreshDraftSession={refreshDraftSession} onGoToDraftRoom={()=>setTab("draft")} openPicksOnMount={openPicksNext} onPicksOpened={()=>setOpenPicksNext(false)}/>
+            </div>
+          ):(
+            <DraftRoomTab leagueContext={leagueCtx} members={leagueMembers} userMembership={membership} films={films} draftSession={draftSession} setDraftSession={setDraftSession} onGoToManage={()=>setTab("manage")} onGoToStandings={()=>setTab("standings")}/>
+          )
         ):(
         <div style={{animation:"fadeSlideUp 0.35s ease-out both"}}>
         {/* Endgame countdown banner - replaces "days left" tile concept */}
@@ -1651,7 +1676,7 @@ function App(){
         {tab==="manage"&&isAdmin&&<div key="manage" style={{animation:"fadeSlideUp 0.4s ease-out both"}}><ManageTab leagueContext={leagueCtx} members={leagueMembers} userMembership={membership} draftSession={draftSession} refreshDraftSession={refreshDraftSession} onGoToDraftRoom={()=>setTab("draft")} openPicksOnMount={openPicksNext} onPicksOpened={()=>setOpenPicksNext(false)}/></div>}
         </div>
         )}
-        <div style={{textAlign:"center",padding:"24px 0 8px",fontSize:10,color:"#3a3a4e",letterSpacing:"0.12em",textTransform:"uppercase",fontFamily:"monospace"}}>{FINAL_RESULT?`Season final · ${new Date(FINAL_RESULT.finalized_at).toLocaleDateString("en-US",{month:"long",day:"numeric",year:"numeric"})}`:<>{Math.max(days,0)} days until Oscar Sunday &bull; {seasonDates().eligibilityEnd}</>}</div>
+        {!draftMode&&<div style={{textAlign:"center",padding:"24px 0 8px",fontSize:10,color:"#3a3a4e",letterSpacing:"0.12em",textTransform:"uppercase",fontFamily:"monospace"}}>{FINAL_RESULT?`Season final · ${new Date(FINAL_RESULT.finalized_at).toLocaleDateString("en-US",{month:"long",day:"numeric",year:"numeric"})}`:<>{Math.max(days,0)} days until Oscar Sunday &bull; {seasonDates().eligibilityEnd}</>}</div>}
       </div>
       <style>{`
         @keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
@@ -4970,13 +4995,10 @@ function flashTitle(msg){
 }
 function buzz(p){try{navigator.vibrate&&navigator.vibrate(p);}catch(e){}}
 
-// A film "one-sheet": no poster images in the data, so each title gets its own deterministic
-// two-tone gradient, the same on every screen.
-function filmArt(title){
-  let h=2166136261;for(const c of String(title||"")){h^=c.charCodeAt(0);h=Math.imul(h,16777619);}
-  const a=Math.abs(h)%360,b=(a+40+Math.abs(h>>8)%120)%360;
-  return `radial-gradient(120% 90% at 85% 10%, hsla(${b},85%,62%,0.55), transparent 55%), radial-gradient(90% 80% at 10% 100%, hsla(${a},80%,45%,0.65), transparent 60%), linear-gradient(160deg, hsl(${a},45%,16%), hsl(${b},40%,9%))`;
-}
+// The lot's backdrop: one spotlight look for every film (there are no poster images in the data).
+const DRAFT_STAGE_BG="radial-gradient(110% 120% at 85% -10%, rgba(212,168,67,0.28), transparent 55%), radial-gradient(90% 90% at 0% 110%, rgba(139,92,246,0.14), transparent 60%), linear-gradient(160deg,#1c1a22,#0f0f16)";
+// Every bid adds this much to the clock (migration 071; capped at the full bid clock).
+const DRAFT_BID_BONUS_S=5;
 function fmtM(v){const n=Number(v);if(!isFinite(n))return"—";return"$"+(Math.round(n*10)/10).toLocaleString()+"M";}
 function fmtDay(d){if(!d)return"";const x=new Date(d+"T12:00:00");return x.toLocaleDateString(undefined,{month:"short",day:"numeric",year:"numeric"});}
 
@@ -5041,7 +5063,8 @@ function DraftRoomTab({leagueContext, members, userMembership, films, draftSessi
   const[busy,setBusy]=useState(null);
   const[customBid,setCustomBid]=useState("");
   const[sold,setSold]=useState(null);          // {title, team, price, mine} -- the SOLD stamp
-  const[extended,setExtended]=useState(0);      // bumps when a late bid resets the clock
+  const[extended,setExtended]=useState(0);      // bumps when a bid adds time to the clock
+  const[extBy,setExtBy]=useState(DRAFT_BID_BONUS_S);
   const[outbidFlash,setOutbidFlash]=useState(0);
   const[sound,setSound]=useState(()=>{try{return localStorage.getItem(DRAFT_SOUND_KEY)!=="off";}catch(e){return true;}});
   const[showAdmin,setShowAdmin]=useState(false);
@@ -5101,7 +5124,7 @@ function DraftRoomTab({leagueContext, members, userMembership, films, draftSessi
     const first=p.status===null;
     if(active){
       const ends=new Date(active.ends_at).getTime();
-      if(p.itemId===active.id&&ends>p.ends+1500) setExtended(x=>x+1);
+      if(p.itemId===active.id&&ends>p.ends+1500){setExtBy(Math.round((ends-p.ends)/1000));setExtended(x=>x+1);}
       else if(p.itemId!==active.id) setExtended(0);
       if(!first&&p.itemId===active.id&&p.leader===myUserId&&active.current_high_bidder&&active.current_high_bidder!==myUserId){
         setOutbidFlash(x=>x+1);draftSound("outbid");buzz([60,40,60]);flashTitle("Outbid! — Draft Room");
@@ -5376,7 +5399,7 @@ function DraftRoomTab({leagueContext, members, userMembership, films, draftSessi
           </div>
         </div>
         <div style={{display:"grid",gridTemplateColumns:"repeat(3,1fr)",gap:8,marginBottom:16}}>
-          {[["1","Nominate","On your turn, put a film up and open the bidding."],["2","Bid","Everyone bids live. A late bid resets the clock."],["3","Sold","When the clock hits zero, the high bid wins."]].map(([n,t,d])=>(
+          {[["1","Nominate","On your turn, put a film up and open the bidding."],["2","Bid",`Everyone bids live. Every bid adds ${DRAFT_BID_BONUS_S} seconds.`],["3","Sold","When the clock hits zero, the high bid wins."]].map(([n,t,d])=>(
             <div key={n} style={{...card,padding:"12px 10px"}}>
               <div style={{width:22,height:22,borderRadius:"50%",background:"rgba(212,168,67,0.14)",color:"#d4a843",fontSize:11,fontWeight:800,display:"flex",alignItems:"center",justifyContent:"center",marginBottom:6}}>{n}</div>
               <div style={{fontSize:13,fontWeight:800,color:"#ececf4"}}>{t}</div>
@@ -5387,7 +5410,7 @@ function DraftRoomTab({leagueContext, members, userMembership, films, draftSessi
         <div style={{...card,padding:14,marginBottom:16}}>
           <div style={{...label,marginBottom:10}}>House rules</div>
           <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(120px,1fr))",gap:10}}>
-            {[["Budget",fmtM(L.budget||0)],["Minimum bid",fmtM(minBid)],["Maximum bid",maxBidRule!=null?fmtM(maxBidRule):"None"],["Bid clock",configured?`${draftSession.timer_seconds}s`:"—"],["Late-bid reset",configured?`${draftSession.soft_close_seconds}s`:"—"],["Time to nominate",configured?`${draftSession.nomination_timeout_seconds}s`:"—"]].map(([k,v])=>(
+            {[["Budget",fmtM(L.budget||0)],["Minimum bid",fmtM(minBid)],["Maximum bid",maxBidRule!=null?fmtM(maxBidRule):"None"],["Bid clock",configured?`${draftSession.timer_seconds}s`:"—"],["Each bid adds",`+${DRAFT_BID_BONUS_S}s`],["Time to nominate",configured?`${draftSession.nomination_timeout_seconds}s`:"—"]].map(([k,v])=>(
               <div key={k}><div style={{fontSize:10,color:"#6a6a7e",textTransform:"uppercase",letterSpacing:"0.08em"}}>{k}</div><div style={{fontFamily:"monospace",fontSize:15,fontWeight:700,color:"#e8e8f0",marginTop:2}}>{v}</div></div>
             ))}
           </div>
@@ -5423,7 +5446,6 @@ function DraftRoomTab({leagueContext, members, userMembership, films, draftSessi
         {top&&<div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10}}>
           {[["Biggest buy",top],["Best bargain",cheap]].map(([k,it])=>(
             <div key={k} style={{...card,padding:0,overflow:"hidden"}}>
-              <div style={{height:64,background:filmArt(it.universe_films?.title)}}/>
               <div style={{padding:"10px 12px"}}>
                 <div style={label}>{k}</div>
                 <div style={{fontSize:14,fontWeight:800,color:"#f0f0f6",marginTop:4,lineHeight:1.2}}>{it.universe_films?.title||it.imdb_id}</div>
@@ -5461,7 +5483,7 @@ function DraftRoomTab({leagueContext, members, userMembership, films, draftSessi
       {/* stage */}
       {activeItem?(
         <div key={activeItem.id} className="dr-stage" style={{...card,overflow:"hidden",marginBottom:14,position:"relative",borderColor:bidState==="winning"?"rgba(52,211,153,0.5)":bidState==="outbid"?"rgba(239,68,68,0.45)":"#232336",transition:"border-color .3s",opacity:paused?0.75:1}}>
-          <div className="dr-art" style={{background:filmArt(title),padding:"18px 16px 16px",position:"relative",minHeight:150,display:"flex",gap:14,alignItems:"flex-end"}}>
+          <div className="dr-art" style={{background:DRAFT_STAGE_BG,padding:"18px 16px 16px",position:"relative",minHeight:150,display:"flex",gap:14,alignItems:"flex-end"}}>
             <div style={{position:"absolute",inset:0,background:"linear-gradient(180deg,transparent 30%,rgba(10,10,16,0.85))"}}/>
             <div style={{position:"relative",flex:1,minWidth:0}}>
               <div style={{fontSize:9,fontWeight:800,letterSpacing:"0.2em",color:"rgba(255,255,255,0.7)",marginBottom:6}}>NOW BIDDING · LOT {lotNo}</div>
@@ -5470,7 +5492,7 @@ function DraftRoomTab({leagueContext, members, userMembership, films, draftSessi
             </div>
             <div style={{position:"relative"}} key={"ext"+extended}>
               <CountdownRing endsAt={activeItem.ends_at} totalMs={(draftSession.timer_seconds||60)*1000} paused={paused} pausedMs={draftSession.paused_item_ms} skewRef={skewRef} softMs={(draftSession.soft_close_seconds||10)*1000}/>
-              {extended>0&&!paused&&<div className="dr-ext" style={{position:"absolute",top:-6,left:"50%",transform:"translateX(-50%)",fontSize:10,fontWeight:800,padding:"2px 7px",borderRadius:6,background:"#ef4444",color:"#fff",whiteSpace:"nowrap"}}>+ TIME</div>}
+              {extended>0&&!paused&&<div className="dr-ext" style={{position:"absolute",top:-6,left:"50%",transform:"translateX(-50%)",fontSize:10,fontWeight:800,padding:"2px 7px",borderRadius:6,background:"#d4a843",color:"#0d0d14",whiteSpace:"nowrap"}}>+{extBy}s</div>}
             </div>
           </div>
           <div style={{padding:16}}>
@@ -5535,7 +5557,6 @@ function DraftRoomTab({leagueContext, members, userMembership, films, draftSessi
             <div className="dr-scroll" style={{maxHeight:230,overflowY:"auto",borderRadius:10,border:"1px solid #1f1f30",background:"#0b0b12",marginBottom:10}}>
               {candidates().map(f=>(
                 <button key={f.id} className="dr-film" onClick={()=>{setNomSelected(f);setNomSearch(f.title);}}>
-                  <span style={{width:28,height:38,borderRadius:4,background:filmArt(f.title),flexShrink:0}}/>
                   <span style={{flex:1,minWidth:0,textAlign:"left"}}><span style={{display:"block",color:"#e8e8f0",fontWeight:600,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>{f.title}</span><span style={{fontSize:11,color:"#6a6a7e"}}>{fmtDay(f.release_date)}</span></span>
                 </button>
               ))}
@@ -5544,7 +5565,6 @@ function DraftRoomTab({leagueContext, members, userMembership, films, draftSessi
           )}
           {nomSelected&&(
             <div className="dr-pop" style={{display:"flex",gap:12,alignItems:"center",padding:12,borderRadius:12,background:"#0b0b12",border:"1px solid #2a2a3e",marginBottom:10}}>
-              <span style={{width:44,height:60,borderRadius:6,background:filmArt(nomSelected.title),flexShrink:0}}/>
               <div style={{flex:1,minWidth:0}}>
                 <div style={{fontSize:14,fontWeight:800,color:"#f0f0f6"}}>{nomSelected.title}</div>
                 <div style={{fontSize:11,color:"#6a6a7e"}}>{fmtDay(nomSelected.release_date)}</div>
@@ -5576,7 +5596,7 @@ function DraftRoomTab({leagueContext, members, userMembership, films, draftSessi
       )}
 
       {sold&&<div className="dr-sold-wrap" aria-live="polite">
-        <div className="dr-sold-card" style={{background:filmArt(sold.title)}}>
+        <div className="dr-sold-card" style={{background:DRAFT_STAGE_BG}}>
           <div style={{position:"absolute",inset:0,background:"rgba(8,8,12,0.55)"}}/>
           <div style={{position:"relative"}}>
             <div className="dr-stamp">SOLD</div>
