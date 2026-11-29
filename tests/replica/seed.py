@@ -11,5 +11,11 @@ for t in ['universe_films','gold_derby_odds','daily_bo']:
     data=json.dumps(rows).replace('$SEEDJSON$','')
     out.append("insert into public.%s overriding system value select * from json_populate_recordset(null::public.%s, $SEEDJSON$%s$SEEDJSON$);"%(t,t,data))
     out.append("select setval(pg_get_serial_sequence('public.%s','id'), coalesce((select max(id) from public.%s),1));"%(t,t))
+# seasons (Oscar-to-Oscar windows) are data, not schema -- without them league creation fails
+# with "Season ... is not open yet"
+sp=os.path.join(HERE,'seed','seasons.json')
+if os.path.exists(sp):
+    data=json.dumps(json.load(open(sp))).replace('$SEEDJSON$','')
+    out.append("insert into public.seasons select * from json_populate_recordset(null::public.seasons, $SEEDJSON$%s$SEEDJSON$) on conflict do nothing;"%data)
 psql('\n'.join(out))
-print(psql("select 'universe_films', count(*) from universe_films union all select 'gold_derby_odds', count(*) from gold_derby_odds union all select 'daily_bo', count(*) from daily_bo;"))
+print(psql("select 'universe_films', count(*) from universe_films union all select 'gold_derby_odds', count(*) from gold_derby_odds union all select 'daily_bo', count(*) from daily_bo union all select 'seasons', count(*) from seasons;"))
