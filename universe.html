@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-<title>Universe of Films — Studio Exec Fantasy</title>
+<title>Universe of Films · Studio Exec Fantasy</title>
 <meta name="description" content="Fantasy for the box office: run a studio, draft the year's films in a live auction, and beat your friends on real box office and Oscar glory.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Studio Exec Fantasy">
@@ -196,8 +196,8 @@ textarea.form-input{resize:vertical;min-height:70px}
     <div id="dashProfileIcon" onclick="toggleProfileMenu()" style="width:34px;height:34px;border-radius:50%;background:rgba(212,168,67,0.15);border:1.5px solid rgba(212,168,67,0.4);display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:12px;font-weight:700;color:#d4a843;letter-spacing:0.05em;transition:all 0.15s;flex-shrink:0" onmouseover="this.style.background='rgba(212,168,67,0.25)'" onmouseout="this.style.background='rgba(212,168,67,0.15)'">?</div>
     <div id="dashProfileMenu" style="display:none;position:absolute;right:0;top:calc(100% + 8px);background:#1a1a28;border:1px solid #222233;border-radius:10px;padding:6px;min-width:180px;z-index:100;box-shadow:0 8px 24px rgba(0,0,0,0.4)">
       <div style="padding:8px 12px 10px;border-bottom:1px solid #222233;margin-bottom:4px">
-        <div id="menuDisplayName" style="font-size:13px;font-weight:700;color:#e8e8f0">—</div>
-        <div id="menuEmail" style="font-size:10px;color:#6a6a7e;margin-top:2px">—</div>
+        <div id="menuDisplayName" style="font-size:13px;font-weight:700;color:#e8e8f0">–</div>
+        <div id="menuEmail" style="font-size:10px;color:#6a6a7e;margin-top:2px">–</div>
       </div>
       <a href="/dashboard" style="width:100%;display:flex;align-items:center;gap:10px;padding:8px 12px;background:transparent;color:#e8e8f0;font-size:13px;cursor:pointer;border-radius:6px;text-decoration:none" onmouseover="this.style.background='#222233'" onmouseout="this.style.background='transparent'">
         <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M2 6l5-4 5 4v6a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V6z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg>
@@ -239,7 +239,7 @@ textarea.form-input{resize:vertical;min-height:70px}
       <input class="form-input" type="text" id="fm-imdb" placeholder="tt1234567"/>
     </div>
     <div class="form-group">
-      <label class="form-label">Release Date <span style="text-transform:none;letter-spacing:normal;opacity:0.7">optional — your best estimate if Box Office Mojo doesn't have it yet</span></label>
+      <label class="form-label">Release Date <span style="text-transform:none;letter-spacing:normal;opacity:0.7">optional: your best estimate if Box Office Mojo doesn't have it yet</span></label>
       <input class="form-input" type="date" id="fm-release"/>
     </div>
     <div class="form-group">
@@ -442,8 +442,8 @@ async function init() {
   if (icon) icon.textContent = initials;
   const dname = document.getElementById('menuDisplayName');
   const demail = document.getElementById('menuEmail');
-  if (dname) dname.textContent = currentProfile.display_name || '—';
-  if (demail) demail.textContent = currentSession.user?.email || '—';
+  if (dname) dname.textContent = currentProfile.display_name || '–';
+  if (demail) demail.textContent = currentSession.user?.email || '–';
 
   await loadSeasons();
   activeSeasonId = getCurrentSeasonId();
@@ -472,7 +472,7 @@ function render() {
       My Dashboard
     </a>
     <div class="page-title">UNIVERSE OF FILMS</div>
-    <div class="page-sub">${isAdmin ? 'The full slate of releases — add, edit, and retire films here.' : 'The full slate of releases for this season.'}</div>
+    <div class="page-sub">${isAdmin ? 'The full slate of releases. Add, edit, and retire films here.' : 'The full slate of releases for this season.'}</div>
 
     <div class="season-tabs">
       ${SEASONS.map(s => `
@@ -748,10 +748,10 @@ function renderRow(f) {
   if (!isAdmin) {
     return `
       <tr>
-        <td class="col-title"><a class="cell-link" href="${escHtml(extUrl)}" target="_blank" rel="noopener noreferrer" title="${f.imdb_id?'Open on Box Office Mojo':'Search on TMDb'}">${escHtml(f.title)||'—'} <span class="ext-arrow">↗</span></a></td>
+        <td class="col-title"><a class="cell-link" href="${escHtml(extUrl)}" target="_blank" rel="noopener noreferrer" title="${f.imdb_id?'Open on Box Office Mojo':'Search on TMDb'}">${escHtml(f.title)||'–'} <span class="ext-arrow">↗</span></a></td>
         <td><div class="cell-static">${formatDate(f.release_date)}</div></td>
-        <td class="col-imdb"><div class="cell-static">${escHtml(f.imdb_id)||'—'}</div></td>
-        <td class="col-notes"><div class="cell-static ${f.notes?'':'muted'}">${escHtml(f.notes)||'—'}</div></td>
+        <td class="col-imdb"><div class="cell-static">${escHtml(f.imdb_id)||'–'}</div></td>
+        <td class="col-notes"><div class="cell-static ${f.notes?'':'muted'}">${escHtml(f.notes)||'–'}</div></td>
         <td class="col-festival"><div class="cell-static">${formatDate(f.festival_protected_until)}</div></td>
       </tr>
     `;
@@ -785,7 +785,7 @@ function renderRow(f) {
       </td>
       <td><div class="cell-static">${f.no_change_days ?? 0}</div></td>
       <td><div class="cell-static ${f.last_check_date?'':'muted'}">${formatDate(f.last_check_date)}</div></td>
-      <td class="col-notes"><input class="cell-input" value="${escHtml(f.notes)||''}" placeholder="—"
+      <td class="col-notes"><input class="cell-input" value="${escHtml(f.notes)||''}" placeholder="–"
         onblur="saveField(${f.id},'notes',this.value,this)" onkeydown="if(event.key==='Enter')this.blur()"/></td>
       <td class="col-festival"><input class="cell-input" type="date" value="${f.festival_protected_until||''}"
         onchange="saveField(${f.id},'festival_protected_until',this.value||null,this)" title="If set, this film is protected from Acquisitions until this date"/></td>
@@ -821,7 +821,7 @@ async function unlockFilm(filmId) {
     if (film) { film.locked = false; film.no_change_days = 0; }
     renderTable();
   } else {
-    showToast('Failed to unlock — try again', true);
+    showToast('Failed to unlock. Try again.', true);
   }
 }
 
@@ -837,14 +837,14 @@ async function lockFilm(filmId) {
     if (film) film.locked = true;
     renderTable();
   } else {
-    showToast('Failed to lock — try again', true);
+    showToast('Failed to lock. Try again.', true);
   }
 }
 
 function formatDate(d) {
-  if (!d) return '—';
+  if (!d) return '–';
   const dt = new Date(d + 'T00:00:00');
-  if (isNaN(dt)) return '—';
+  if (isNaN(dt)) return '–';
   return dt.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
 }
 
@@ -873,7 +873,7 @@ async function saveTitleOrImdb(filmId, column, value, inputEl) {
   const dup = findDuplicateFilm(nextTitle, nextImdb, filmId);
   if (dup) {
     inputEl.value = film[column] || '';
-    showToast(`Already on the list as "${dup.title}" — change reverted`, true);
+    showToast(`Already on the list as "${dup.title}", so the change was reverted`, true);
     return;
   }
   await saveField(filmId, column, value, inputEl);
@@ -898,7 +898,7 @@ async function saveField(filmId, column, value, inputEl) {
       inputEl.parentElement.classList.add('save-flash');
     }
   } else {
-    showToast('Failed to save — try again', true);
+    showToast('Failed to save. Try again.', true);
   }
 }
 

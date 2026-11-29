@@ -443,7 +443,7 @@ async function loadLeagueContext() {
         profile: { display_name: m.display_name }
       }));
     }
-    if (LEAGUE_CONTEXT) document.title = `${LEAGUE_CONTEXT.name} — Studio Exec Fantasy`;
+    if (LEAGUE_CONTEXT) document.title = `${LEAGUE_CONTEXT.name} · Studio Exec Fantasy`;
   } catch(e) {
     console.warn("[league context] failed to load:", e.message);
   }
@@ -535,7 +535,7 @@ function getTeamRemainder(name){
 // Money given in millions (bids, budgets, bonuses), per the house style: $18M, $12.5M, $2.47B
 // (never "$2473M" or "$18.0M").
 function fmtMil(v){
-  const m=Number(v);if(!isFinite(m))return"—";
+  const m=Number(v);if(!isFinite(m))return"–";
   const sign=m<0?"-":"",a=Math.abs(m);
   if(a>=1000) return sign+"$"+(a/1000).toFixed(2).replace(/\.?0+$/,"")+"B";
   const r=Math.round(a*10)/10;
@@ -977,10 +977,10 @@ function ChampionVsRecordChart({season}){
   const paceAhead=champ.pace>=1;
   const summary=(
     <div style={{marginTop:10,padding:"10px 12px",borderRadius:6,background:paceAhead?"rgba(52,211,153,0.08)":"rgba(248,113,113,0.08)",border:`1px solid ${paceAhead?"rgba(52,211,153,0.25)":"rgba(248,113,113,0.25)"}`,fontSize:12,color:paceAhead?"#34d399":"#f87171"}}>
-      {champ.day} days in, {champ.title} has {fmt(champ.bo)} — {pacePct}% of the {fmt(recordAtDay(record,champ.day))} {record.short} had at the same point, so it's {paceAhead?"ahead of":"behind"} record pace.
+      {champ.day} days in, {champ.title} has {fmt(champ.bo)}: {pacePct}% of the {fmt(recordAtDay(record,champ.day))} {record.short} had at the same point, so it's {paceAhead?"ahead of":"behind"} record pace.
     </div>
   );
-  const blurb=<div style={{fontSize:10,color:"#9a9ab0",marginBottom:12}}>{champ.title} — this season's closest run at the record — vs. {record.title}, the all-time domestic #1 ({fmt(record.final)}). Lined up by week of release, not calendar date. Whichever film this season is nearest the record's pace holds this spot, so a record-breaking opener takes over the week it opens. Dots along the bottom mark each week it tracked ahead (green) or behind (red).</div>;
+  const blurb=<div style={{fontSize:10,color:"#9a9ab0",marginBottom:12}}>{champ.title} (this season's closest run at the record) vs. {record.title}, the all-time domestic #1 ({fmt(record.final)}). Lined up by week of release, not calendar date. Whichever film this season is nearest the record's pace holds this spot, so a record-breaking opener takes over the week it opens. Dots along the bottom mark each week it tracked ahead (green) or behind (red).</div>;
 
   const weekly=champ.weekly;
   if(!weekly.length){
@@ -1128,7 +1128,7 @@ function WeeklyTotalBarChart({data,teams,loading}){
             {totals[activeIdx]>totals[activeIdx-1]?"+":""}{ fmt(totals[activeIdx]-totals[activeIdx-1]) } vs {activeSpan>1?`${activeSpan} weeks prior`:"prev week"}
           </span>}
         </div>
-        {activeSpan>1&&<div style={{fontSize:10,color:"#f59e0b",marginTop:4}}>No snapshot was taken in between — this bar's total is real, but it covers {activeSpan} weeks of growth, not one.</div>}
+        {activeSpan>1&&<div style={{fontSize:10,color:"#f59e0b",marginTop:4}}>No snapshot was taken in between. This bar's total is real, but it covers {activeSpan} weeks of growth, not one.</div>}
       </div>
       <svg ref={svgRef} viewBox={`0 0 ${W} ${H}`} style={{width:"100%",cursor:"crosshair",display:"block",overflow:"visible",touchAction:"pan-y"}}
         onMouseMove={e=>handleInteraction(e.clientX)} onMouseLeave={()=>setHoverIdx(null)}
@@ -1254,7 +1254,7 @@ function PurchasePriceTab({films,data}){
           const legsColor=legs===null?"#3a3a4e":legs>=3?"#34d399":legs>=2?"#86efac":legs>=1.5?"#fbbf24":"#f87171";
           const poi=f.bo>0?((f.bo/(f.bid*1e6))*100):null;
           const poiColor=poi===null?"#3a3a4e":poi>=200?"#34d399":poi>=100?"#86efac":poi>=50?"#fbbf24":"#f87171";
-          const relLabel=f.release?(()=>{const p=f.release.split("-");return["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][parseInt(p[1])-1]+" "+parseInt(p[2]);})():"—";
+          const relLabel=f.release?(()=>{const p=f.release.split("-");return["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][parseInt(p[1])-1]+" "+parseInt(p[2]);})():"–";
           return(
             <div key={i} className="bp-row" style={{display:"grid",gridTemplateColumns:"1fr 42px 22px 52px 65px 65px 42px",gap:0,padding:"9px 14px",borderBottom:"1px solid #0e0e16",alignItems:"center",opacity:f.locked?0.65:f.voided?0.7:1,background:f.voided?"rgba(239,68,68,0.04)":isReleaseDay(f.release)?"rgba(212,168,67,0.05)":i%2===0?"transparent":"#0a0a11"}}>
               {/* Title */}
@@ -1290,11 +1290,11 @@ function PurchasePriceTab({films,data}){
               {/* Release date */}
               <div style={{fontFamily:"monospace",fontSize:10,color:isReleaseDay(f.release)?"#d4a843":"#9a9ab0",textAlign:"right"}}>{relLabel}</div>
               {/* Dom BO */}
-              <div style={{fontFamily:"monospace",fontSize:11,color:f.bo>0?"#e8e8f0":"#3a3a4e",textAlign:"right"}}>{f.bo>0?fmt(f.bo):"—"}</div>
+              <div style={{fontFamily:"monospace",fontSize:11,color:f.bo>0?"#e8e8f0":"#3a3a4e",textAlign:"right"}}>{f.bo>0?fmt(f.bo):"–"}</div>
               {/* ROI % */}
-              <div style={{fontFamily:"monospace",fontSize:11,fontWeight:700,color:f.voided?"#ef4444":poiColor,textAlign:"right"}}>{f.voided?"0%":poi!==null?poi.toFixed(0)+"%":"—"}</div>
+              <div style={{fontFamily:"monospace",fontSize:11,fontWeight:700,color:f.voided?"#ef4444":poiColor,textAlign:"right"}}>{f.voided?"0%":poi!==null?poi.toFixed(0)+"%":"–"}</div>
               {/* Legs */}
-              <div style={{fontFamily:"monospace",fontSize:12,fontWeight:700,color:legsColor,textAlign:"right"}}>{legs!==null?legs.toFixed(1)+"x":"—"}</div>
+              <div style={{fontFamily:"monospace",fontSize:12,fontWeight:700,color:legsColor,textAlign:"right"}}>{legs!==null?legs.toFixed(1)+"x":"–"}</div>
             </div>
           );
         })}
@@ -1877,7 +1877,7 @@ function App(){
         {FINAL_RESULT?<SeasonFinalBanner data={data}/>:endgameActive&&<EndgameCountdownBanner theme={theme}/>}
 
         {tab!=="draft"&&<div style={{display:"grid",gridTemplateColumns:"repeat(4,1fr)",gap:6,margin:"8px 0 16px"}}>
-          {[{v:fmt(totalBO),l:"Combined BO"},{v:`${released}/${totalFilms}`,l:"Released"},{v:String(totalFilms-released),l:"Films Left"},{v:data.ranked.length?(DISPLAY[data.ranked[data.ranked.length-1].name]||data.ranked[data.ranked.length-1].name):"—",l:"Sacko"}].map((c,i)=>{
+          {[{v:fmt(totalBO),l:"Combined BO"},{v:`${released}/${totalFilms}`,l:"Released"},{v:String(totalFilms-released),l:"Films Left"},{v:data.ranked.length?(DISPLAY[data.ranked[data.ranked.length-1].name]||data.ranked[data.ranked.length-1].name):"–",l:"Sacko"}].map((c,i)=>{
             const todayCount=films.filter(f=>isReleaseDay(f.release)).length;
             if(i===1) return <ReleasedTile key={i} released={released} totalFilms={totalFilms} todayCount={todayCount} theme={theme}/>;
             return(
@@ -2875,7 +2875,7 @@ function SlateDrawer({exec,myTeam}){
       {films.map((f,i)=>{
         const roi=f.bo>0?((f.bo/(f.bid*1e6))*100).toFixed(0):null;
         const rd=f.release?parseReleaseDate(f.release):null;
-        const rs=rd?`${rd.getMonth()+1}/${rd.getDate()}`:"—";
+        const rs=rd?`${rd.getMonth()+1}/${rd.getDate()}`:"–";
         const daysToRelease=f.release?Math.ceil((parseReleaseDate(f.release)-new Date())/864e5):null;
         const refundBlockedReason = !f.imdb_id ? "A blind Festival Futures pick can't be refunded until it resolves to a real film"
           : f.voided ? "Voided picks can't be refunded"
@@ -2910,7 +2910,7 @@ function SlateDrawer({exec,myTeam}){
             </div>
             <div style={{fontFamily:"monospace",fontSize:11,color:"#9a9ab0",textAlign:"right"}}>{fmtMil(f.bid)}</div>
             <div style={{fontFamily:"monospace",fontSize:10,color:"#80809a",textAlign:"center"}}>{rs}</div>
-            <div style={{fontFamily:"monospace",fontSize:11,color:f.bo>0?"#34d399":"#3a3a4e",textAlign:"right"}}>{f.bo>0?fmt(f.bo):"—"}</div>
+            <div style={{fontFamily:"monospace",fontSize:11,color:f.bo>0?"#34d399":"#3a3a4e",textAlign:"right"}}>{f.bo>0?fmt(f.bo):"–"}</div>
             {isMine&&(
               <div style={{textAlign:"center"}}>
                 {confirmingId===f.id ? (
@@ -2920,7 +2920,7 @@ function SlateDrawer({exec,myTeam}){
                   </div>
                 ) : (
                   <button onClick={()=>{if(refundable){setConfirmingId(f.id);setRefundMsg(null);}}} disabled={!refundable}
-                    title={refundable?"Refund this film for 25% of its bid — cannot be undone":refundBlockedReason}
+                    title={refundable?"Refund this film for 25% of its bid. This can't be undone.":refundBlockedReason}
                     style={{background:refundable?"rgba(106,106,126,0.1)":"transparent",border:`1px solid ${refundable?"#3a3a4e":"transparent"}`,borderRadius:4,color:refundable?"#9a9aae":"#3a3a4e",cursor:refundable?"pointer":"not-allowed",fontSize:15,lineHeight:1,padding:"3px 6px"}}>↺</button>
                 )}
               </div>
@@ -2935,14 +2935,14 @@ function SlateDrawer({exec,myTeam}){
           </div>
           <div style={{fontFamily:"monospace",fontSize:11,color:"#fbbf24",textAlign:"right"}}>+${r.credit_amount}M</div>
           <div style={{fontFamily:"monospace",fontSize:9,color:"#8a6a3e",textAlign:"center",textTransform:"uppercase"}}>Refunded</div>
-          <div style={{fontFamily:"monospace",fontSize:11,color:"#3a3a4e",textAlign:"right"}}>—</div>{isMine&&<div/>}
+          <div style={{fontFamily:"monospace",fontSize:11,color:"#3a3a4e",textAlign:"right"}}>–</div>{isMine&&<div/>}
         </div>
       ))}
       {rem&&rem.remaining>0&&(<div style={{display:"grid",gridTemplateColumns:gridCols,gap:4,padding:"7px 14px",fontSize:12,borderTop:"1px solid #1a1a28"}}>
         <div style={{color:"#9a9ab0",fontStyle:"italic"}} title={LEAGUE_CONTEXT?.acquisitions_enabled&&rem.remainderCredit!=null?`$${rem.budgetDefault}M base + $${rem.remainderCredit}M converted from draft leftover${rem.refundCredits?` + $${rem.refundCredits}M from refunds`:""}${rem.weekendPickCredits?` + $${rem.weekendPickCredits}M from Weekend Picks wins`:""} − $${rem.spent}M spent`:undefined}>
           {LEAGUE_CONTEXT?.acquisitions_enabled?"Acquisitions Budget":"Unspent Budget"}
         </div>
-        <div style={{fontFamily:"monospace",fontSize:11,color:"#9a9ab0",textAlign:"right"}}>{fmtMil(rem.remaining)}</div><div/><div style={{fontFamily:"monospace",fontSize:11,color:"#3a3a4e",textAlign:"right"}}>—</div>{isMine&&<div/>}
+        <div style={{fontFamily:"monospace",fontSize:11,color:"#9a9ab0",textAlign:"right"}}>{fmtMil(rem.remaining)}</div><div/><div style={{fontFamily:"monospace",fontSize:11,color:"#3a3a4e",textAlign:"right"}}>–</div>{isMine&&<div/>}
       </div>)}
     </div>
   );
@@ -3206,7 +3206,7 @@ function CalendarView({films}){
                 {f.bo>0&&<span style={{fontFamily:"monospace",fontSize:11,color:"#34d399",flexShrink:0}}>{fmt(f.bo)}</span>}
               </div>)})}
           </div>)})}
-        {tbas.length>0&&(<div><div style={{fontWeight:800,fontSize:13,color:"#80809a",marginBottom:6}}>TBA</div>{tbas.map((f,i)=>(<div key={i} style={{display:"flex",alignItems:"center",gap:6,padding:"4px 4px",fontSize:13,opacity:0.4,maxWidth:600,margin:"0 auto"}}><span style={{minWidth:20,color:"#80809a",fontFamily:"monospace"}}>—</span><div style={{width:7,height:7,borderRadius:"50%",background:EXEC_COLORS[f.team],flexShrink:0}}/><span style={{flex:1}}>{f.title}</span><span style={{fontSize:10,color:EXEC_COLORS[f.team],fontFamily:"monospace"}}>{DISPLAY[f.team]}</span></div>))}</div>)}
+        {tbas.length>0&&(<div><div style={{fontWeight:800,fontSize:13,color:"#80809a",marginBottom:6}}>TBA</div>{tbas.map((f,i)=>(<div key={i} style={{display:"flex",alignItems:"center",gap:6,padding:"4px 4px",fontSize:13,opacity:0.4,maxWidth:600,margin:"0 auto"}}><span style={{minWidth:20,color:"#80809a",fontFamily:"monospace"}}>–</span><div style={{width:7,height:7,borderRadius:"50%",background:EXEC_COLORS[f.team],flexShrink:0}}/><span style={{flex:1}}>{f.title}</span><span style={{fontSize:10,color:EXEC_COLORS[f.team],fontFamily:"monospace"}}>{DISPLAY[f.team]}</span></div>))}</div>)}
       </div>
     ):<CalendarGrid films={films} months={months} h2hDates={h2hDates}/>}
   </div>);
@@ -3622,7 +3622,7 @@ function SpentVsEarnedChart({data}){
               <div style={{background:"#1a1a28",borderRadius:6,padding:"8px 12px",marginTop:4,fontSize:11,display:"flex",gap:16,flexWrap:"wrap",alignItems:"center"}}>
                 <span style={{fontWeight:700,color:"#e8e8f0"}}>{hoverBar.film.title}</span>
                 <span style={{color:color,fontFamily:"monospace"}}>Spent: {fmtMil(hoverBar.film.bid)}</span>
-                <span style={{color:hoverBar.film.bo>0?"#34d399":"#80809a",fontFamily:"monospace"}}>Earned: {hoverBar.film.bo>0?fmt(hoverBar.film.bo):"—"}</span>
+                <span style={{color:hoverBar.film.bo>0?"#34d399":"#80809a",fontFamily:"monospace"}}>Earned: {hoverBar.film.bo>0?fmt(hoverBar.film.bo):"–"}</span>
                 {hoverBar.film.bo>0&&<span style={{fontFamily:"monospace",color:hoverBar.film.bo>(hoverBar.film.bid*1e6)?"#34d399":"#f87171"}}>{((hoverBar.film.bo/(hoverBar.film.bid*1e6))*100).toFixed(0)}% ROI</span>}
                 {hoverBar.film.bo===0&&<span style={{color:"#9a9ab0",fontStyle:"italic"}}>{hoverBar.film.status==="tba"?"TBA":"Coming soon"}</span>}
               </div>
@@ -4340,7 +4340,7 @@ function Rules({leagueCtx}){
     ["dollar2","Unused budget added to final total"],
     ...(festivals?[["dice","Festival futures can be drafted sight-unseen"]]:[] ),
     ["ban","Voided films: money lost, no refund"],
-    ["lock","No changes after the draft — no redrafting at any point"],
+    ["lock","No changes after the draft, and no redrafting at any point"],
     ...(l.sacko_punishment?[["sacko",`Sacko (last place): ${l.sacko_punishment}`]]:[] ),
   ];
   return(
@@ -4348,7 +4348,7 @@ function Rules({leagueCtx}){
       {l.is_public&&l.share_token&&
         <div style={{background:"#111119",border:"1px solid #222233",borderRadius:10,padding:"16px 14px"}}>
           <div style={{fontSize:12,fontWeight:700,color:"#d4a843",letterSpacing:"0.08em",textTransform:"uppercase",marginBottom:10}}>Share This League</div>
-          <div style={{fontSize:12,color:"#9a9ab0",marginBottom:12}}>Send this link to friends — anyone can view standings, calendar, and rules with no account needed.</div>
+          <div style={{fontSize:12,color:"#9a9ab0",marginBottom:12}}>Send this link to friends. Anyone can view standings, calendar, and rules with no account needed.</div>
           <div style={{display:"flex",alignItems:"center",gap:12,background:"#1a1a28",borderRadius:7,padding:"14px 16px"}}>
             <div style={{fontFamily:"monospace",fontSize:13,color:"#d4a843",flex:1,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{window.location.origin}/league?id={LEAGUE_UUID}&view={l.share_token}</div>
             <button onClick={copyShareLink} style={{padding:"6px 12px",borderRadius:5,border:"1px solid #222233",background:"transparent",color:"#9a9ab0",fontSize:11,cursor:"pointer",fontFamily:"monospace",flexShrink:0}}>{shareMsg||"Copy"}</button>
@@ -4399,7 +4399,7 @@ function AcquisitionWindowBanner({week,phase,declared}){
 
   const card={padding:18,borderRadius:10,background:"#111119",border:"1px solid #222233",marginBottom:20};
   if(!week){
-    return <div style={{...card,color:"#9a9ab0",fontSize:13}}>No active Acquisitions window yet — check back Friday.</div>;
+    return <div style={{...card,color:"#9a9ab0",fontSize:13}}>No active Acquisitions window yet. Check back Friday.</div>;
   }
 
   const targetMs=phase==="declare"?new Date(week.declare_deadline).getTime():phase==="bid"?new Date(week.bid_deadline).getTime():null;
@@ -4414,8 +4414,8 @@ function AcquisitionWindowBanner({week,phase,declared}){
   const color={declare:"#3498db",bid:declared?"#34d399":"#9a9ab0",resolving:"#fbbf24",closed:"#9a9ab0"}[phase];
   const live=phase==="declare"||(phase==="bid"&&declared);
   const sub={
-    declare:`Declaration closes ${fmtDay(targetMs)} — ${countdown(targetMs)} left`,
-    bid: declared?`Bidding closes ${fmtDay(targetMs)} — ${countdown(targetMs)} left`:"You didn't declare this week, so you can't bid — see you next Friday.",
+    declare:`Declaration closes ${fmtDay(targetMs)} (${countdown(targetMs)} left)`,
+    bid: declared?`Bidding closes ${fmtDay(targetMs)} (${countdown(targetMs)} left)`:"You didn't declare this week, so you can't bid. See you next Friday.",
     resolving:"Bids are locked in and about to be resolved.",
     closed:"Next window opens Friday.",
   }[phase];
@@ -4533,7 +4533,7 @@ function AcquisitionsTab({leagueContext,members,userMembership}){
   async function declareIntent(){
     setDeclaring(true); setMsg(null);
     const {ok,data}=await callRpc("declare_for_acquisitions",{p_league_id:LEAGUE_UUID});
-    if(ok){ draftSound("confirm"); setMsg({text:"Declared — come back Wednesday to bid.",error:false}); loadAll(); }
+    if(ok){ draftSound("confirm"); setMsg({text:"Declared. Come back Wednesday to bid.",error:false}); loadAll(); }
     else { draftSound("error"); setMsg({text:data.message||"Failed to declare",error:true}); }
     setDeclaring(false);
   }
@@ -4641,9 +4641,9 @@ function AcquisitionsTab({leagueContext,members,userMembership}){
           <div style={{marginTop:18,paddingTop:14,borderTop:"1px solid #222233"}}>
             <div style={{display:"flex",justifyContent:"space-between",fontSize:12,color:"#8a8a9e",marginBottom:8}}>
               <span>Pending bids: {fmtMil(myPendingTotal)}</span>
-              <span style={{color:remaining!=null&&myPendingTotal>remaining?"#ef4444":"#9a9ab0"}}>Remaining budget: {remaining!=null?`$${remaining}M`:"—"}</span>
+              <span style={{color:remaining!=null&&myPendingTotal>remaining?"#ef4444":"#9a9ab0"}}>Remaining budget: {remaining!=null?`$${remaining}M`:"–"}</span>
             </div>
-            {remaining!=null&&myPendingTotal>remaining&&<div style={{fontSize:11,color:"#ef4444",marginBottom:8}}>Your pending bids exceed your remaining budget — one or more may fail at resolution.</div>}
+            {remaining!=null&&myPendingTotal>remaining&&<div style={{fontSize:11,color:"#ef4444",marginBottom:8}}>Your pending bids exceed your remaining budget, so one or more may fail at resolution.</div>}
             {myBids.filter(b=>b.status==="pending").map(b=>(
               <div key={b.id} style={{display:"flex",alignItems:"center",gap:10,padding:"8px 10px",background:"#1a1a28",borderRadius:6,marginBottom:4}}>
                 <div style={{flex:1,fontSize:12,color:"#e8e8f0"}}>{b.universe_films?.title||b.imdb_id}</div>
@@ -4660,7 +4660,7 @@ function AcquisitionsTab({leagueContext,members,userMembership}){
         <div style={{fontSize:11,fontWeight:700,color:"#9a9ab0",textTransform:"uppercase",letterSpacing:"0.08em",marginBottom:10}}>Results</div>
         {resultsFeed.length===0&&<div style={{fontSize:12,color:"#9a9ab0"}}>No acquisitions resolved yet.</div>}
         {resultsFeed.map(b=>{
-          const team=(members||[]).find(m=>m.user_id===b.user_id)?.team_name||"—";
+          const team=(members||[]).find(m=>m.user_id===b.user_id)?.team_name||"–";
           return (
             <div key={b.id} style={{display:"flex",alignItems:"center",gap:10,padding:"8px 10px",background:"#111119",border:"1px solid #1a1a28",borderRadius:6,marginBottom:4}}>
               <div style={{flex:1,fontSize:12,color:"#e8e8f0"}}>{b.universe_films?.title||b.imdb_id}</div>
@@ -4865,7 +4865,7 @@ function FilmRequestsAdmin({callRpc}){
                     <div style={{display:"flex",alignItems:"center",gap:8,fontSize:12,color:"#c8c8d8"}}>
                       <span style={{flex:1}}>{t.title}{t.release_date?` (${t.release_date})`:" (no date)"}{t.runtime?` · ${t.runtime} min`:""}</span>
                       {t.in_universe_title
-                        ?<button disabled={busy===r.id} onClick={()=>act(r.id,"link",{p_imdb_id:t.imdb_id},`Linked to "${t.in_universe_title}".`)} style={btn}>Already in list — link</button>
+                        ?<button disabled={busy===r.id} onClick={()=>act(r.id,"link",{p_imdb_id:t.imdb_id},`Linked to "${t.in_universe_title}".`)} style={btn}>Already in list: link</button>
                         :<button disabled={busy===r.id} onClick={()=>act(r.id,"add",{p_title:t.title,p_release_date:t.release_date||null,p_imdb_id:t.imdb_id||null},`Added "${t.title}" to the film list.`)} style={btn}>Add this one</button>}
                     </div>
                     {t.overview&&<div style={{fontSize:10,color:"#9a9ab0",marginTop:1}}>{t.overview}</div>}
@@ -4873,7 +4873,7 @@ function FilmRequestsAdmin({callRpc}){
                 ))}
               </div>
             )}
-            {c&&(!c.tmdb||c.tmdb.length===0)&&<div style={{fontSize:11,color:"#f59e0b",marginBottom:8}}>No TMDb matches — might be a typo or too obscure.</div>}
+            {c&&(!c.tmdb||c.tmdb.length===0)&&<div style={{fontSize:11,color:"#f59e0b",marginBottom:8}}>No TMDb matches. It might be a typo, or too obscure.</div>}
             <div style={{display:"flex",flexWrap:"wrap",alignItems:"center",gap:8}}>
               <input type="date" value={dates[r.id]||""} onChange={e=>setDates(d=>({...d,[r.id]:e.target.value}))} title="Release date (optional)"
                 style={{padding:"4px 8px",borderRadius:6,border:"1px solid #2a2a3a",background:"#14141c",color:"#e8e8f0",fontSize:11}}/>
@@ -5003,15 +5003,15 @@ function WeekendPicksTab({leagueContext,userMembership}){
     <div>
       <div style={{...card,borderColor:phase==="open"?"rgba(212,168,67,0.35)":"#222233"}}>
         <div style={{display:"flex",justifyContent:"space-between",alignItems:"baseline",gap:10,flexWrap:"wrap"}}>
-          <div style={{fontSize:16,fontWeight:800,color:"#e8e8f0"}}>Top 3 Weekend — {fridayLabel}</div>
+          <div style={{fontSize:16,fontWeight:800,color:"#e8e8f0"}}>Top 3 Weekend: {fridayLabel}</div>
           <div style={{fontSize:11,fontWeight:700,textTransform:"uppercase",letterSpacing:"0.08em",color:phase==="open"?"#34d399":phase==="locked"?"#f59e0b":"#8a8a9e"}}>
             {phase==="open"?"Window open":phase==="locked"?"Locked":"Resolved"}
           </div>
         </div>
                 <div style={{fontSize:12,color:"#d4a843",marginTop:10,fontFamily:"monospace"}}>
-          {phase==="open"&&<>Locks {fmtDay(closesMs)} — {countdown(closesMs)} left</>}
+          {phase==="open"&&<>Locks {fmtDay(closesMs)} ({countdown(closesMs)} left)</>}
           {phase==="locked"&&<>Picks are locked. Results land Monday evening after the weekend actuals post. Next window opens {fmtDay(opensNextMs)}.</>}
-          {phase==="resolved"&&<>Next window opens {fmtDay(opensNextMs)} — {countdown(opensNextMs)}</>}
+          {phase==="resolved"&&<>Next window opens {fmtDay(opensNextMs)} (in {countdown(opensNextMs)})</>}
         </div>
         {state.my_wins>0&&<div style={{fontSize:12,color:"#34d399",marginTop:8}}>Your Weekend Picks wins: {state.my_wins} (+${state.my_wins}M to your budget)</div>}
       </div>
@@ -5034,7 +5034,7 @@ function WeekendPicksTab({leagueContext,userMembership}){
       {showForm&&(
         <div style={card}>
           <div style={heading}>{state.mine?"Edit your picks":"Submit your picks"}</div>
-          {["#1 — Top box office","#2","#3"].map((label,i)=>(
+          {["#1: Top box office","#2","#3"].map((label,i)=>(
             <WeekendFilmPicker key={i} label={label} value={sel[i]} suggestions={poolTitles} onRequestFilm={requestFilm}
               onChange={v=>setSel(prev=>prev.map((x,j)=>j===i?v:x))}/>
           ))}
@@ -5053,8 +5053,8 @@ function WeekendPicksTab({leagueContext,userMembership}){
       {phase!=="open"&&(
         <>
           <div style={{...card,borderStyle:"dashed"}}>
-            <div style={heading}>Next window — opens {fmtDay(opensNextMs)}</div>
-            {["#1 — Top box office","#2","#3"].map((label,i)=>(
+            <div style={heading}>Next window: opens {fmtDay(opensNextMs)}</div>
+            {["#1: Top box office","#2","#3"].map((label,i)=>(
               <WeekendFilmPicker key={i} label={label} value="" disabled={true} placeholder="Not open yet"/>
             ))}
           </div>
@@ -5680,7 +5680,7 @@ function DraftRoomTab({leagueContext, members, userMembership, films, draftSessi
       if(p.itemId===active.id&&ends>p.ends+1500){setExtBy(Math.round((ends-p.ends)/1000));setExtended(x=>x+1);draftSound("extend");}
       else if(p.itemId!==active.id) setExtended(0);
       if(!first&&p.itemId===active.id&&p.leader===myUserId&&active.current_high_bidder&&active.current_high_bidder!==myUserId){
-        setOutbidFlash(x=>x+1);draftSound("outbid");buzz([60,40,60]);flashTitle("Outbid! — Draft Room");
+        setOutbidFlash(x=>x+1);draftSound("outbid");buzz([60,40,60]);flashTitle("Outbid! · Draft Room");
       } else if(!first&&p.itemId===active.id&&active.current_high_bid!==p.high&&active.current_high_bidder!==myUserId){
         draftSound("tick");
       }
@@ -5815,7 +5815,7 @@ function DraftRoomTab({leagueContext, members, userMembership, films, draftSessi
   const paused=status==="paused";
   const member=uid=>(members||[]).find(x=>x.user_id===uid)||{};
   const budgetOf=uid=>budgets.find(b=>b.user_id===uid)||null;
-  const teamOf=uid=>budgetOf(uid)?.team_name||member(uid).team_name||"—";
+  const teamOf=uid=>budgetOf(uid)?.team_name||member(uid).team_name||"–";
   const personOf=uid=>member(uid)?.profile?.display_name||"";
   const colorOf=uid=>EXEC_COLORS[teamOf(uid)]||"#d4a843";
   const online=uid=>uid===myUserId||(presence[uid]&&serverNow()-presence[uid]<40000);
@@ -5871,7 +5871,7 @@ function DraftRoomTab({leagueContext, members, userMembership, films, draftSessi
   // a live auction, so it gets a friendly line instead of an error-sounding one.
   function prettyErr(m){
     m=String(m||"That didn't go through.");
-    if(/higher than the current bid/i.test(m)) return "Beaten to it — someone bid first. The price has moved up.";
+    if(/higher than the current bid/i.test(m)) return "Beaten to it. Someone bid first and the price has moved up.";
     if(/already have the high bid/i.test(m)) return "You already hold the high bid.";
     if(/bid|budget|exceed/i.test(m)) return m.replace(/(\d+(?:\.\d+)?)/g,x=>fmtM(x));
     return m;
@@ -5933,7 +5933,7 @@ function DraftRoomTab({leagueContext, members, userMembership, films, draftSessi
             </div>
             <div style={{display:"flex",alignItems:"center",gap:5,fontSize:10,color:"#8a8a9e"}}>
               <OnlineDot on={online(uid)} size={6}/>
-              <span style={{whiteSpace:"nowrap"}}>{uid===myUserId?"You":personOf(uid)||"—"}</span>
+              <span style={{whiteSpace:"nowrap"}}>{uid===myUserId?"You":personOf(uid)||"–"}</span>
               <span style={{marginLeft:"auto",fontFamily:"monospace",color:"#a8a8bc"}}>{status==="setup"?"":fmtM(remainingOf(uid))}</span>
             </div>
             {cur&&<div className="dr-pop" style={{position:"absolute",top:-8,right:8,fontSize:8,fontWeight:800,letterSpacing:"0.12em",padding:"2px 6px",borderRadius:5,background:colorOf(uid),color:"#0d0d14"}}>{activeItem?"NOMINATED":"ON THE CLOCK"}</div>}
@@ -6038,7 +6038,7 @@ function DraftRoomTab({leagueContext, members, userMembership, films, draftSessi
         <div className="dr-rise" style={{...card,padding:14,marginBottom:16,animationDelay:"360ms"}}>
           <div style={{...label,marginBottom:10}}>House rules</div>
           <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(120px,1fr))",gap:10}}>
-            {[["Budget",fmtM(L.budget||0)],["Minimum bid",fmtM(minBid)],["Maximum bid",maxBidRule!=null?fmtM(maxBidRule):"None"],["Bid clock",configured?`${draftSession.timer_seconds}s`:"—"],["Each bid adds",`+${DRAFT_BID_BONUS_S}s`],["Time to nominate",configured?`${draftSession.nomination_timeout_seconds}s`:"—"]].map(([k,v])=>(
+            {[["Budget",fmtM(L.budget||0)],["Minimum bid",fmtM(minBid)],["Maximum bid",maxBidRule!=null?fmtM(maxBidRule):"None"],["Bid clock",configured?`${draftSession.timer_seconds}s`:"–"],["Each bid adds",`+${DRAFT_BID_BONUS_S}s`],["Time to nominate",configured?`${draftSession.nomination_timeout_seconds}s`:"–"]].map(([k,v])=>(
               <div key={k}><div style={{fontSize:10,color:"#9a9ab0",textTransform:"uppercase",letterSpacing:"0.08em"}}>{k}</div><div style={{fontFamily:"monospace",fontSize:15,fontWeight:700,color:"#e8e8f0",marginTop:2}}>{v}</div></div>
             ))}
           </div>
@@ -6152,7 +6152,7 @@ function DraftRoomTab({leagueContext, members, userMembership, films, draftSessi
                   <div style={{display:"flex",alignItems:"flex-end",justifyContent:"space-between",gap:12,marginBottom:12,position:"relative"}}>
                     <div>
                       <div style={label}>High bid</div>
-                      <div style={{fontFamily:"monospace",fontSize:"clamp(2rem,6vw,2.8rem)",fontWeight:900,color:"#d4a843",lineHeight:1,opacity:myPending?0.75:1,transition:"opacity var(--dr-fast)"}}>{high!=null?<TickerNumber key={activeItem.id} value={high} duration={480} formatter={v=>fmtM(Math.round(v))}/>:"—"}</div>
+                      <div style={{fontFamily:"monospace",fontSize:"clamp(2rem,6vw,2.8rem)",fontWeight:900,color:"#d4a843",lineHeight:1,opacity:myPending?0.75:1,transition:"opacity var(--dr-fast)"}}>{high!=null?<TickerNumber key={activeItem.id} value={high} duration={480} formatter={v=>fmtM(Math.round(v))}/>:"–"}</div>
                       {leader&&<div key={leader} className="dr-pop" style={{display:"flex",alignItems:"center",gap:6,fontSize:12,color:"#c8c8d8",marginTop:5}}><span style={{width:8,height:8,borderRadius:2,background:leadCol}}/>{leader===myUserId?<b style={{color:"#34d399"}}>You{myPending?" · placing…":""}</b>:<b>{teamOf(leader)}</b>}</div>}
                     </div>
                     {bidState&&<div key={bidState+outbidFlash} className={bidState==="outbid"?"dr-shake":"dr-pop"} style={{fontSize:11,fontWeight:800,letterSpacing:"0.1em",padding:"7px 11px",borderRadius:9,background:bidState==="winning"?"rgba(52,211,153,0.12)":"rgba(239,68,68,0.12)",color:bidState==="winning"?"#34d399":"#fca5a5",border:`1px solid ${bidState==="winning"?"rgba(52,211,153,0.35)":"rgba(239,68,68,0.35)"}`}}>{bidState==="winning"?"YOU'RE WINNING":"OUTBID"}</div>}
@@ -6324,7 +6324,7 @@ function ManageTab({leagueContext, members, userMembership, draftSession, refres
       body:JSON.stringify({acquisitions_enabled:newVal})
     });
     setAcqSaving(false);
-    if(res.ok){ setAcqEnabled(newVal); setAcqMsg({text:newVal?'Acquisitions enabled — reload to see the new tab.':'Acquisitions disabled.',error:false}); }
+    if(res.ok){ setAcqEnabled(newVal); setAcqMsg({text:newVal?'Acquisitions enabled. Reload to see the new tab.':'Acquisitions disabled.',error:false}); }
     else setAcqMsg({text:'Failed to update',error:true});
   }
 
@@ -6418,9 +6418,9 @@ function ManageTab({leagueContext, members, userMembership, draftSession, refres
     if(res.ok){
       setIsPublic(newVal);
       setShareToken(token);
-      setPublicMsg({text:newVal?'Public view enabled.':'Public view disabled — the old link stops working immediately.',error:false});
+      setPublicMsg({text:newVal?'Public view enabled.':'Public view disabled. The old link stops working immediately.',error:false});
     } else {
-      setPublicMsg({text:"Couldn't update — has the public-view database migration been run yet?",error:true});
+      setPublicMsg({text:"Couldn't update. Has the public-view database migration been run yet?",error:true});
     }
   }
 
@@ -6431,7 +6431,7 @@ function ManageTab({leagueContext, members, userMembership, draftSession, refres
     setPublicSaving(false);
     if(res.ok){
       setShareToken(token);
-      setPublicMsg({text:'Link regenerated — the old link no longer works.',error:false});
+      setPublicMsg({text:'Link regenerated. The old link no longer works.',error:false});
     } else {
       setPublicMsg({text:'Failed to regenerate the link.',error:true});
     }
@@ -6502,7 +6502,7 @@ function ManageTab({leagueContext, members, userMembership, draftSession, refres
       setPicksList(lp||[]);
     } catch(e){
       console.error("[league_picks] failed to load:", e.message);
-      setPicksLoadError("Couldn't load — has the league_picks migration been run yet?");
+      setPicksLoadError("Couldn't load. Has the league_picks migration been run yet?");
     }
     setPicksLoading(false);
   }
@@ -6566,7 +6566,7 @@ function ManageTab({leagueContext, members, userMembership, draftSession, refres
       loadUniverseAndPicks();
     } else {
       let why=""; try{ why=(await res.json())?.message||""; }catch(e){}
-      setPickMsg({text:why||"Couldn't save that pick — try again.",error:true});
+      setPickMsg({text:why||"Couldn't save that pick. Try again.",error:true});
     }
   }
 
@@ -6612,7 +6612,7 @@ function ManageTab({leagueContext, members, userMembership, draftSession, refres
       setResolvingPickId(null); setResolveSelectedFilm(null); setResolveSearch('');
       loadUniverseAndPicks();
     } else {
-      setPickMsg({text:'Failed to resolve placeholder — try again.',error:true});
+      setPickMsg({text:'Failed to resolve placeholder. Try again.',error:true});
     }
   }
 
@@ -6646,7 +6646,7 @@ function ManageTab({leagueContext, members, userMembership, draftSession, refres
         <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:12,marginBottom:acqEnabled?16:0}}>
           <div>
             <div style={{fontSize:13,fontWeight:600,color:'#e8e8f0',marginBottom:4}}>Enable Acquisitions</div>
-            <div style={{fontSize:12,color:'#9a9ab0'}}>Weekly waiver-wire market — declare Fri-Tue, bid Wednesday. Off by default; safe to turn on for a duplicated/test league without affecting anyone else.</div>
+            <div style={{fontSize:12,color:'#9a9ab0'}}>Weekly waiver-wire market: declare Fri-Tue, bid Wednesday. Off by default; safe to turn on for a duplicated/test league without affecting anyone else.</div>
           </div>
           <label style={{width:40,height:22,borderRadius:11,border:'none',background:acqEnabled?'#34d399':'#3a3a50',cursor:'pointer',position:'relative',transition:'background 0.2s',flexShrink:0}} onClick={toggleAcquisitions}>
             <div style={{width:16,height:16,borderRadius:'50%',background:'#fff',position:'absolute',top:3,left:acqEnabled?20:3,transition:'left 0.2s'}}/>
@@ -6750,7 +6750,7 @@ function ManageTab({leagueContext, members, userMembership, draftSession, refres
               {picksList.map(p=>(
                 <div key={p.id} style={{display:'flex',flexDirection:'column',gap:6,padding:'8px 10px',background:'#1a1a28',borderRadius:6}}>
                   <div style={{display:'flex',alignItems:'center',gap:10}}>
-                    <div style={{flex:1,fontSize:12,color:'#e8e8f0'}}>{p.universe_films?.title||p.title||'—'}</div>
+                    <div style={{flex:1,fontSize:12,color:'#e8e8f0'}}>{p.universe_films?.title||p.title||'–'}</div>
                     <div style={{fontSize:11,color:'#9a9ab0',fontFamily:'monospace'}}>{p.team_name}</div>
                     <div style={{fontSize:11,color:'#d4a843',fontFamily:'monospace'}}>${p.bid}M</div>
                     {!p.imdb_id&&(
@@ -6880,8 +6880,8 @@ function ManageTab({leagueContext, members, userMembership, draftSession, refres
           {members.map((m,i)=>(
             <div key={i} style={{display:'flex',alignItems:'center',gap:10,padding:'9px 12px',background:'#1a1a28',borderRadius:6}}>
               <div style={{flex:1}}>
-                <div style={{fontSize:13,fontWeight:600,color:'#e8e8f0'}}>{m.profile?.display_name||m.profile?.email||'—'}</div>
-                <div style={{fontSize:11,color:'#9a9ab0',fontFamily:'monospace'}}>{m.team_name||'—'}</div>
+                <div style={{fontSize:13,fontWeight:600,color:'#e8e8f0'}}>{m.profile?.display_name||m.profile?.email||'–'}</div>
+                <div style={{fontSize:11,color:'#9a9ab0',fontFamily:'monospace'}}>{m.team_name||'–'}</div>
               </div>
               <div style={{padding:'2px 8px',borderRadius:4,fontSize:10,fontWeight:700,letterSpacing:'0.08em',textTransform:'uppercase',
                 background:m.role==='admin'?'rgba(212,168,67,0.1)':'rgba(52,211,153,0.1)',
@@ -6897,7 +6897,7 @@ function ManageTab({leagueContext, members, userMembership, draftSession, refres
       <div style={{background:'#111119',border:'1px solid #222233',borderRadius:10,padding:'16px 14px'}}>
         <div style={{fontSize:12,fontWeight:700,color:'#d4a843',letterSpacing:'0.08em',textTransform:'uppercase',marginBottom:10}}>Invite Link</div>
         <div style={{display:'flex',alignItems:'center',gap:12,background:'#1a1a28',borderRadius:7,padding:'14px 16px'}}>
-          <div style={{fontFamily:'monospace',fontSize:13,color:'#d4a843',flex:1,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{window.location.origin}/join?code={l.invite_code||'—'}</div>
+          <div style={{fontFamily:'monospace',fontSize:13,color:'#d4a843',flex:1,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{window.location.origin}/join?code={l.invite_code||'–'}</div>
           <button onClick={copyInviteCode} style={{padding:'6px 12px',borderRadius:5,border:'1px solid #222233',background:'transparent',color:'#9a9ab0',fontSize:11,cursor:'pointer',fontFamily:'monospace',flexShrink:0}}>Copy</button>
         </div>
       </div>
@@ -6912,7 +6912,7 @@ function ManageTab({leagueContext, members, userMembership, draftSession, refres
           </button>
         </div>
         <div style={{fontSize:12,color:'#9a9ab0',marginBottom:12}}>
-          Anyone with this link can view standings, calendar, and rules — no account needed. They can't join, submit picks, or see Manage/Settings.
+          Anyone with this link can view standings, calendar, and rules, no account needed. They can't join, submit picks, or see Manage/Settings.
         </div>
         {publicMsg&&<div style={{padding:'8px 12px',borderRadius:6,fontSize:12,marginBottom:12,background:publicMsg.error?'rgba(239,68,68,0.08)':'rgba(52,211,153,0.08)',border:`1px solid ${publicMsg.error?'rgba(239,68,68,0.2)':'rgba(52,211,153,0.2)'}`,color:publicMsg.error?'#ef4444':'#34d399'}}>{publicMsg.text}</div>}
         {isPublic&&shareToken&&<div style={{display:'flex',alignItems:'center',gap:12,background:'#1a1a28',borderRadius:7,padding:'14px 16px'}}>
@@ -6985,7 +6985,7 @@ function SettingsPanel({membership, leagueCtx, onClose}){
       body:JSON.stringify({p_league_id:leagueCtx?.id, p_new_name:newName})
     });
     if(res.ok){
-      setMsg({text:"Studio name updated — reload to see changes",error:false});
+      setMsg({text:"Studio name updated. Reload to see changes.",error:false});
     } else {
       const data = await res.json().catch(()=>({}));
       setMsg({text:data.message||"Failed to update studio name",error:true});
@@ -7008,7 +7008,7 @@ function SettingsPanel({membership, leagueCtx, onClose}){
     });
     if(res.ok){
       setTeamColor(c);
-      setMsg({text:"Color updated — reload to see changes",error:false});
+      setMsg({text:"Color updated. Reload to see changes.",error:false});
     } else {
       const data = await res.json().catch(()=>({}));
       setMsg({text:data.message||"Failed to update color",error:true});
@@ -7045,7 +7045,7 @@ function SettingsPanel({membership, leagueCtx, onClose}){
 
           {tab==="league"&&(
             <div>
-              <div style={{fontSize:12,color:"#9a9ab0",marginBottom:20,lineHeight:1.6}}>Your studio name is how you appear in <strong style={{color:"#e8e8f0"}}>{leagueCtx?.name||"this league"}</strong>. Each league can have a different studio name. Your player name, email, and password are account-wide — manage those from your dashboard settings instead.</div>
+              <div style={{fontSize:12,color:"#9a9ab0",marginBottom:20,lineHeight:1.6}}>Your studio name is how you appear in <strong style={{color:"#e8e8f0"}}>{leagueCtx?.name||"this league"}</strong>. Each league can have a different studio name. Your player name, email, and password are account-wide. Manage those from your dashboard settings instead.</div>
               <div style={sectionStyle}>
                 <label style={labelStyle}>Studio Name</label>
                 <input style={inputStyle} value={studioName} maxLength={20} onChange={e=>setStudioName(e.target.value)} placeholder="e.g. Sunset Pictures"/>
@@ -7116,7 +7116,7 @@ function SettingsPanel({membership, leagueCtx, onClose}){
                   </label>
                 </div>
               ))}
-              <div style={{fontSize:10,color:"#9a9ab0",marginTop:14}}>More notification types (and email/push delivery) are on the way — only Acquisitions Declarations is fully wired up right now.</div>
+              <div style={{fontSize:10,color:"#9a9ab0",marginTop:14}}>More notification types (and email/push delivery) are on the way. Only Acquisitions Declarations is fully wired up right now.</div>
             </div>
           )}
         </div>

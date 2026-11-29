@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-<title>Help & About — Studio Exec Fantasy</title>
+<title>Help & About · Studio Exec Fantasy</title>
 <meta name="description" content="Fantasy for the box office: run a studio, draft the year's films in a live auction, and beat your friends on real box office and Oscar glory.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Studio Exec Fantasy">
@@ -144,7 +144,7 @@ nav,div.page{position:relative;z-index:1}
   <!-- Feedback -->
   <div class="section">
     <div class="section-title">Get in Touch</div>
-    <p style="color:var(--muted);font-size:14px;margin-bottom:24px">Bug report, feature request, account question, or just want to say hi — use the form below.</p>
+    <p style="color:var(--muted);font-size:14px;margin-bottom:24px">Bug report, feature request, account question, or just want to say hi? Use the form below.</p>
     <div class="feedback-form">
       <div class="form-row">
         <div class="form-group">
@@ -265,7 +265,7 @@ async function submitFeedback() {
     });
   }
   let mx = 0, my = 0;
-  window.addEventListener('mousemove', e => { mx = (e.clientX / window.innerWidth - 0.5) * 0.4; my = (e.clientY / window.innerHeight - 0.5) * 0.4; });
+  // (the particles used to drift toward the cursor; mx/my now stay 0)
   function draw() {
     ctx.clearRect(0, 0, W, H);
     particles.forEach(p => {
@@ -314,7 +314,7 @@ async function submitFeedback() {
     });
   }
   let mx=0,my=0;
-  window.addEventListener('mousemove',e=>{mx=(e.clientX/window.innerWidth-0.5)*0.4;my=(e.clientY/window.innerHeight-0.5)*0.4;});
+  // (the particles used to drift toward the cursor; mx/my now stay 0)
   function draw(){
     ctx.clearRect(0,0,W,H);
     particles.forEach(p=>{

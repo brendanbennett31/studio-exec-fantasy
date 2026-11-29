@@ -26,7 +26,7 @@ office plus Oscar nomination/win bonuses. A season runs Oscar to Oscar. Extras: 
 | Schema history | `migrations/NNN_name.sql` | Run by hand in the Supabase SQL editor. Numbered in order. |
 | Scheduled jobs | `apps-script/*.gs` | Mirror of the Google Apps Script project "STUDIO EXE FANTASY": TMDb film discovery, Box Office Mojo scrape, Gold Derby odds, acquisition weeks, notifications, film-request email approvals (a web app). The repo copy is the source of truth. |
 | Local testing | `tests/replica/` | Full local backend + the real pages. See its README. `tests/replica/video/` makes demo videos. |
-| Docs | `docs/ONBOARDING.md`, `docs/DECISIONS.md`, `CONTRIBUTING.md` | Setup, the why, the workflow. |
+| Docs | `docs/ONBOARDING.md`, `docs/DECISIONS.md`, `docs/DESIGN_GUARDRAILS.md`, `CONTRIBUTING.md` | Setup, the why, the design rules, the workflow. |
 
 Main tables: `universe_films` (every draftable film; box office lives here), `leagues`,
 `league_members` (team_name, role, color), `league_picks` (a league's films: team_name, bid,
@@ -55,6 +55,8 @@ is_admin), `weekly_bo_snapshots` / `weekly_poi_snapshots`, `daily_bo`, `gold_der
    and honour the Sound effects setting (`sef_draft_sound`).
 8. **Test before asking to ship:** run it on the replica (no console errors), and for anything
    database-side, exercise the new rule with a script (see `tests/replica/sim_*.py`).
+9. **Visual changes follow `docs/DESIGN_GUARDRAILS.md`** (readability, phone first, motion, copy:
+   no em dashes in user-facing text).
 
 ## Conventions and gotchas
 

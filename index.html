@@ -38,7 +38,7 @@ html{color-scheme:dark}
   --bg3:#1a1a28;
   --border:#222233;
   --text:#e8e8f0;
-  --muted:#6a6a7e;
+  --muted:#a3a3b8;
   --gold:#f5c842;
   --c-brandon:#60a5fa;
   --c-rafa:#f87171;
@@ -68,16 +68,16 @@ nav{position:fixed;top:0;left:0;right:0;z-index:100;padding:0 40px;height:60px;d
 /* ── HERO ── */
 .hero{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:80px 40px 60px;text-align:center;position:relative;overflow:hidden;z-index:1}
 .hero-bg{position:absolute;inset:0;background:radial-gradient(ellipse 90% 70% at 50% 0%,rgba(245,200,66,0.07) 0%,transparent 70%);pointer-events:none}
-.hero-eyebrow{font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:0.2em;text-transform:uppercase;color:var(--gold);margin-bottom:24px;opacity:0;animation:fadeUp 0.6s 0.2s forwards}
-.hero-title{font-family:'Bebas Neue',sans-serif;font-size:clamp(72px,12vw,160px);line-height:0.9;letter-spacing:0.04em;margin-bottom:12px;opacity:0;animation:fadeUp 0.6s 0.35s forwards;will-change:transform}
+.hero-eyebrow{font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:0.2em;text-transform:uppercase;color:var(--gold);margin-bottom:24px;animation:settleUp 0.45s ease-out both}
+.hero-title{font-family:'Bebas Neue',sans-serif;font-size:clamp(72px,12vw,160px);line-height:0.9;letter-spacing:0.04em;margin-bottom:12px;animation:settleUp 0.45s 0.05s ease-out both;will-change:transform}
 .hero-title span{color:var(--gold)}
-.hero-sub{font-size:clamp(15px,2vw,19px);color:var(--muted);max-width:520px;margin:0 auto 40px;font-weight:300;opacity:0;animation:fadeUp 0.6s 0.5s forwards}
-.hero-actions{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;opacity:0;animation:fadeUp 0.6s 0.65s forwards}
-.hero-scroll{position:absolute;bottom:32px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:6px;color:var(--muted);font-size:11px;letter-spacing:0.12em;text-transform:uppercase;opacity:0;animation:fadeUp 0.6s 1s forwards}
+.hero-sub{font-size:clamp(15px,2vw,19px);color:var(--muted);max-width:520px;margin:0 auto 40px;font-weight:400;animation:settleUp 0.45s 0.1s ease-out both}
+.hero-actions{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;animation:settleUp 0.45s 0.15s ease-out both}
+.hero-scroll{position:absolute;bottom:32px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:6px;color:var(--muted);font-size:11px;letter-spacing:0.12em;text-transform:uppercase;animation:settleUp 0.45s 0.15s ease-out both}
 .scroll-line{width:1px;height:40px;background:linear-gradient(to bottom,var(--muted),transparent)}
 
 /* ── TICKER ── */
-.ticker-wrap{width:100%;overflow:hidden;border-top:1px solid var(--border);border-bottom:1px solid var(--border);background:var(--bg2);padding:10px 0;position:relative;z-index:1;opacity:0;animation:fadeIn 0.6s 0.9s forwards}
+.ticker-wrap{width:100%;overflow:hidden;border-top:1px solid var(--border);border-bottom:1px solid var(--border);background:var(--bg2);padding:10px 0;position:relative;z-index:1}
 .ticker-inner{display:flex;gap:48px;animation:ticker 35s linear infinite;white-space:nowrap;width:max-content}
 .ticker-item{display:flex;align-items:center;gap:10px;font-family:'JetBrains Mono',monospace;font-size:12px}
 .ticker-dot{width:6px;height:6px;border-radius:50%;flex-shrink:0}
@@ -215,10 +215,14 @@ footer{padding:32px 40px;border-top:1px solid var(--border);display:flex;align-i
 /* ── ANIMATIONS ── */
 @keyframes fadeUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
 @keyframes fadeIn{from{opacity:0}to{opacity:1}}
+/* first paint is already readable: things only settle a few pixels into place */
+@keyframes settleUp{from{transform:translateY(8px)}to{transform:none}}
 @keyframes ticker{from{transform:translateX(0)}to{transform:translateX(-50%)}}
 @keyframes spin{to{transform:rotate(360deg)}}
-.reveal{opacity:0;transform:translateY(28px);transition:opacity 0.7s,transform 0.7s}
-.reveal.visible{opacity:1;transform:none}
+/* sections are visible from the start (a phone used to see a black screen until the observer
+   fired); they only drift up a few pixels as they scroll in */
+.reveal{transform:translateY(12px);transition:transform 0.5s ease-out}
+.reveal.visible{transform:none}
 
 @media(max-width:700px){
   nav{padding:0 20px}
@@ -316,12 +320,12 @@ footer{padding:32px 40px;border-top:1px solid var(--border);display:flex;align-i
   </div>
 </section>
 
-<!-- HOW ROINTS ARE TALLIED -->
+<!-- HOW POINTS ARE TALLIED -->
 <section class="scoring-section">
   <div class="section-inner">
     <div class="reveal">
       <div class="section-label">Scoring</div>
-      <h2 class="section-title">HOW ROINTS ARE TALLIED</h2>
+      <h2 class="section-title">HOW POINTS ARE TALLIED</h2>
     </div>
     <div class="scoring-grid reveal">
       <div>
@@ -528,7 +532,7 @@ footer{padding:32px 40px;border-top:1px solid var(--border);display:flex;align-i
       <h2 class="section-title">LIGHTS.<br/>CAMERA.<br/><span style="color:var(--gold)">DRAFT.</span></h2>
       <p class="section-body" style="margin:0 auto 40px">Studio Exec Fantasy is free. Always.<br/>Start your league before the next Oscar Sunday.</p>
       <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap">
-        <button class="btn btn-primary btn-lg" onclick="openModal('signup')">Create a league — it's free</button>
+        <button class="btn btn-primary btn-lg" onclick="openModal('signup')">Create a free league</button>
         <button class="btn btn-outline btn-lg" onclick="openModal('login')">Sign in to existing league</button>
       </div>
     </div>
@@ -633,18 +637,11 @@ const SUPABASE_ANON_KEY = "sb_publishable_HOd_kJ4JcmD2srkGPyjEPA_2LIzKFxG";
     });
   }
 
-  // Subtle parallax on mouse move
-  let mx = 0, my = 0;
-  window.addEventListener('mousemove', e => {
-    mx = (e.clientX / window.innerWidth - 0.5) * 0.4;
-    my = (e.clientY / window.innerHeight - 0.5) * 0.4;
-  });
-
   function draw() {
     ctx.clearRect(0, 0, W, H);
     particles.forEach(p => {
-      p.x += p.vx + mx * p.r * 0.5;
-      p.y += p.vy + my * p.r * 0.5;
+      p.x += p.vx;
+      p.y += p.vy;
       if (p.x < 0) p.x = W;
       if (p.x > W) p.x = 0;
       if (p.y < 0) p.y = H;
