@@ -1691,13 +1691,13 @@ function App(){
         </>}
         <div ref={mainTabs.barRef} style={{position:"relative",display:"flex",gap:2,background:theme.cardBg,borderRadius:8,padding:3,marginBottom:16,overflowX:"auto",marginTop:12,border:endgameActive?`1px solid ${theme.border}`:"none"}}>
           {mainTabs.indicatorStyle&&<div aria-hidden="true" style={{...mainTabs.indicatorStyle,background:endgameActive?"rgba(212,168,67,0.15)":theme.cardBgHi,border:endgameActive?`1px solid ${theme.borderHi}`:"none"}}/>}
-          {tabList.map(t=>(<button key={t.id} ref={el=>mainTabs.btnRefs.current[t.id]=el} onClick={()=>setTab(t.id)} style={{position:"relative",zIndex:1,flex:1,padding:"10px 4px",border:"none",borderRadius:6,cursor:"pointer",fontSize:11,fontWeight:700,letterSpacing:"0.05em",textTransform:"uppercase",whiteSpace:"nowrap",background:"transparent",color:tab===t.id?theme.gold:t.admin?"rgba(212,168,67,0.4)":theme.textMuted,transition:"color .25s"}}>{t.label}</button>))}
+          {tabList.map(t=>(<button key={t.id} ref={el=>mainTabs.btnRefs.current[t.id]=el} onClick={()=>{if(tab!==t.id)draftSound("tab");setTab(t.id);}} style={{position:"relative",zIndex:1,flex:1,padding:"10px 4px",border:"none",borderRadius:6,cursor:"pointer",fontSize:11,fontWeight:700,letterSpacing:"0.05em",textTransform:"uppercase",whiteSpace:"nowrap",background:"transparent",color:tab===t.id?theme.gold:t.admin?"rgba(212,168,67,0.4)":theme.textMuted,transition:"color .25s"}}>{t.label}</button>))}
         </div>
         {alphaTabList.length>0&&(
           <div ref={alphaTabs.barRef} style={{position:"relative",display:"flex",alignItems:"center",gap:6,background:"rgba(139,92,246,0.07)",border:"1px dashed rgba(139,92,246,0.4)",borderRadius:8,padding:"4px 6px",marginBottom:16,marginTop:-8,overflowX:"auto"}}>
             {alphaTabs.indicatorStyle&&<div aria-hidden="true" style={{...alphaTabs.indicatorStyle,background:"rgba(139,92,246,0.22)"}}/>}
             <span title="Experimental features still being playtested" style={{position:"relative",zIndex:1,fontSize:9,fontWeight:800,letterSpacing:"0.12em",color:"#a78bfa",background:"rgba(139,92,246,0.18)",border:"1px solid rgba(139,92,246,0.45)",borderRadius:4,padding:"3px 6px",whiteSpace:"nowrap"}}>ALPHA · TESTING</span>
-            {alphaTabList.map(t=>(<button key={t.id} ref={el=>alphaTabs.btnRefs.current[t.id]=el} onClick={()=>setTab(t.id)} style={{position:"relative",zIndex:1,flex:1,padding:"9px 4px",border:"none",borderRadius:6,cursor:"pointer",fontSize:11,fontWeight:700,letterSpacing:"0.05em",textTransform:"uppercase",whiteSpace:"nowrap",background:"transparent",color:tab===t.id?"#c4b5fd":"#8b7bbf",transition:"color .25s"}}>{t.label}</button>))}
+            {alphaTabList.map(t=>(<button key={t.id} ref={el=>alphaTabs.btnRefs.current[t.id]=el} onClick={()=>{if(tab!==t.id)draftSound("tab");setTab(t.id);}} style={{position:"relative",zIndex:1,flex:1,padding:"9px 4px",border:"none",borderRadius:6,cursor:"pointer",fontSize:11,fontWeight:700,letterSpacing:"0.05em",textTransform:"uppercase",whiteSpace:"nowrap",background:"transparent",color:tab===t.id?"#c4b5fd":"#8b7bbf",transition:"color .25s"}}>{t.label}</button>))}
           </div>
         )}
         {tab==="standings"&&<div key={"standings"+revealKey} style={{animation:"fadeSlideUp 0.4s ease-out both"}}><StandingsTab data={data} expandedExecs={expandedExecs} setExpandedExecs={setExpandedExecs} liveStatus={liveStatus} myTeam={myTeam}/></div>}
@@ -1899,6 +1899,7 @@ function NotificationBell(){
   const session=getSession();
   const uid=session?.user?.id;
   const wrapRef=useRef(null);
+  const unreadSeenRef=useRef(null);   // unread count at the last check (null until the first load)
 
   // Close on any click outside this component. The bell button and the
   // whole dropdown (including the delete/Clear all buttons) all live
@@ -1925,6 +1926,9 @@ function NotificationBell(){
     if(!uid) return;
     try{
       const rows=await supabaseFetch("notifications",`user_id=eq.${uid}&${leagueFilter}&order=created_at.desc&limit=20`);
+      const unreadNow=(rows||[]).filter(n=>!n.read).length;
+      if(unreadSeenRef.current!==null&&unreadNow>unreadSeenRef.current) draftSound("notify");
+      unreadSeenRef.current=unreadNow;
       setItems(rows||[]);
     }catch(e){ console.warn("[notifications] load failed:", e.message); }
     setLoaded(true);
@@ -1988,7 +1992,7 @@ function NotificationBell(){
 
   return(
     <div ref={wrapRef} style={{position:"relative"}}>
-      <button onClick={()=>{const willOpen=!open;setOpen(willOpen);if(willOpen&&unread.length)markRead(unread.map(n=>n.id));}}
+      <button onClick={()=>{const willOpen=!open;draftSound(willOpen?"open":"close");setOpen(willOpen);if(willOpen&&unread.length)markRead(unread.map(n=>n.id));}}
         style={{width:32,height:32,borderRadius:"50%",background:open?"#22223344":"transparent",border:"1.5px solid #2a2a3a",display:"flex",alignItems:"center",justifyContent:"center",cursor:"pointer",position:"relative",flexShrink:0,transition:"all 0.15s"}}
         onMouseEnter={e=>{if(!open)e.currentTarget.style.background="#22223344";}}
         onMouseLeave={e=>{if(!open)e.currentTarget.style.background="transparent";}}>
@@ -2508,6 +2512,7 @@ function useRankFlipAnimation(ranked,liveStatus,rankField,keys){
 function StandingsTab({data,expandedExecs,setExpandedExecs,liveStatus,myTeam}){
   const[mode,setMode]=useState("bo");
   function toggleExec(name){
+    draftSound(expandedExecs.has(name)?"close":"open");
     setExpandedExecs(prev=>{const next=new Set(prev);next.has(name)?next.delete(name):next.add(name);return next;});
   }
   const ranked=data.ranked;
@@ -2515,7 +2520,7 @@ function StandingsTab({data,expandedExecs,setExpandedExecs,liveStatus,myTeam}){
     <div>
       <div style={{display:"flex",gap:6,marginBottom:12,alignItems:"center"}}>
         {[["bo","Box Office"],["roi","ROI Rankings"]].map(([k,l])=>(
-          <button key={k} onClick={()=>setMode(k)} style={{fontSize:11,padding:"6px 14px",borderRadius:6,border:`1px solid ${mode===k?"#d4a843":"#222233"}`,background:mode===k?"#d4a84318":"#111119",color:mode===k?"#d4a843":"#6a6a7e",cursor:"pointer",fontWeight:700}}>{l}</button>
+          <button key={k} onClick={()=>{if(mode!==k)draftSound("toggle");setMode(k);}} style={{fontSize:11,padding:"6px 14px",borderRadius:6,border:`1px solid ${mode===k?"#d4a843":"#222233"}`,background:mode===k?"#d4a84318":"#111119",color:mode===k?"#d4a843":"#6a6a7e",cursor:"pointer",fontWeight:700}}>{l}</button>
         ))}
       </div>
       {mode==="bo"
@@ -2954,7 +2959,7 @@ function CalendarView({films}){
   const today=new Date();
 
   return(<div>
-    <div style={{display:"flex",gap:6,marginBottom:12}}>{[["list","List View"],["grid","Calendar Grid"]].map(([k,l])=>(<button key={k} onClick={()=>setMode(k)} style={{fontSize:11,padding:"6px 14px",borderRadius:6,border:`1px solid ${mode===k?"#d4a843":"#222233"}`,background:mode===k?"#d4a84318":"#111119",color:mode===k?"#d4a843":"#6a6a7e",cursor:"pointer",fontWeight:700}}>{l}</button>))}</div>
+    <div style={{display:"flex",gap:6,marginBottom:12}}>{[["list","List View"],["grid","Calendar Grid"]].map(([k,l])=>(<button key={k} onClick={()=>{if(mode!==k)draftSound("toggle");setMode(k);}} style={{fontSize:11,padding:"6px 14px",borderRadius:6,border:`1px solid ${mode===k?"#d4a843":"#222233"}`,background:mode===k?"#d4a84318":"#111119",color:mode===k?"#d4a843":"#6a6a7e",cursor:"pointer",fontWeight:700}}>{l}</button>))}</div>
     {mode==="list"?(
       <div style={{background:"#111119",border:"1px solid #222233",borderRadius:10,padding:"16px 14px"}}>
         {Object.keys(months).sort().map(key=>{const[y,m]=key.split("-");const mFilms=months[key].sort((a,b)=>a.date-b.date);return(
@@ -3550,7 +3555,7 @@ function DonutSection({data}){
         </div>
         <div style={{display:"flex",gap:6}}>
           {[["budget","Budget"],["bo","BO Share"]].map(([k,l])=>(
-            <button key={k} onClick={()=>setDonutTab(k)} style={{fontSize:10,padding:"4px 10px",borderRadius:5,border:`1px solid ${donutTab===k?"#d4a843":"#2a2a3a"}`,background:donutTab===k?"#d4a84320":"transparent",color:donutTab===k?"#d4a843":"#6a6a7e",cursor:"pointer",fontWeight:700}}>{l}</button>
+            <button key={k} onClick={()=>{if(donutTab!==k)draftSound("toggle");setDonutTab(k);}} style={{fontSize:10,padding:"4px 10px",borderRadius:5,border:`1px solid ${donutTab===k?"#d4a843":"#2a2a3a"}`,background:donutTab===k?"#d4a84320":"transparent",color:donutTab===k?"#d4a843":"#6a6a7e",cursor:"pointer",fontWeight:700}}>{l}</button>
           ))}
         </div>
       </div>
@@ -4279,8 +4284,8 @@ function AcquisitionsTab({leagueContext,members,userMembership}){
   async function declareIntent(){
     setDeclaring(true); setMsg(null);
     const {ok,data}=await callRpc("declare_for_acquisitions",{p_league_id:LEAGUE_UUID});
-    if(ok){ setMsg({text:"Declared — come back Wednesday to bid.",error:false}); loadAll(); }
-    else setMsg({text:data.message||"Failed to declare",error:true});
+    if(ok){ draftSound("confirm"); setMsg({text:"Declared — come back Wednesday to bid.",error:false}); loadAll(); }
+    else { draftSound("error"); setMsg({text:data.message||"Failed to declare",error:true}); }
     setDeclaring(false);
   }
 
@@ -4314,6 +4319,7 @@ function AcquisitionsTab({leagueContext,members,userMembership}){
     const {ok,data}=await callRpc("submit_acquisition_bid",{p_league_id:LEAGUE_UUID,p_imdb_id:bidSelectedFilm.imdb_id,p_amount:amt});
     setBidSaving(false);
     if(ok){
+      draftSound("confirm");
       setMsg({text:"Bid submitted.",error:false});
       setBidSelectedFilm(null); setBidSearch(""); setBidAmount("");
       loadAll();
@@ -4683,8 +4689,8 @@ function WeekendPicksTab({leagueContext,userMembership}){
     setSaving(true);
     const {ok,data}=await callRpc("submit_weekend_picks",{p_league_id:LEAGUE_UUID,p_pick1:sel[0].trim(),p_pick2:sel[1].trim(),p_pick3:sel[2].trim()});
     setSaving(false);
-    if(ok){ setMsg({text:"Picks locked in. You can edit them until the window closes.",error:false}); setEditing(false); load(); }
-    else{ setMsg({text:data.message||"Submit failed",error:true}); load(); }
+    if(ok){ draftSound("confirm"); setMsg({text:"Picks locked in. You can edit them until the window closes.",error:false}); setEditing(false); load(); }
+    else{ draftSound("error"); setMsg({text:data.message||"Submit failed",error:true}); load(); }
   }
 
   async function adminCall(fn,args,okText){
@@ -5078,6 +5084,14 @@ const DRAFT_SFX={
   resume:{tones:[[330,0,.2,"sine",.12,440]]},
   land:{tones:[[180,0,.16,"sine",.24,90],[1568,.05,.2,"sine",.05]]},
   kickoff:{tones:[[262,0,.9,"triangle",.08],[330,.12,.9,"triangle",.08],[392,.24,.9,"triangle",.08],[523,.36,1.1,"sine",.1],[784,.5,1.0,"sine",.06]]},
+  // the rest of the site: quiet, short, only ever in response to something the player did
+  tab:{tones:[[1200,0,.04,"sine",.022]]},
+  toggle:{tones:[[900,0,.035,"sine",.024],[1350,.03,.045,"sine",.017]]},
+  open:{tones:[[520,0,.1,"sine",.034,700]]},
+  close:{tones:[[700,0,.09,"sine",.028,520]]},
+  notify:{tones:[[988,0,.14,"sine",.045],[1319,.09,.26,"sine",.038]]},
+  confirm:{tones:[[659,0,.12,"sine",.05],[988,.08,.24,"sine",.045]]},
+  error:{tones:[[330,0,.18,"triangle",.05,277]]},
 };
 if(typeof window!=="undefined") window.__DRAFT_SFX=DRAFT_SFX;
 function draftSound(kind){
@@ -6608,7 +6622,14 @@ function SettingsPanel({membership, leagueCtx, onClose}){
       .finally(()=>setNotifLoading(false));
   },[tab]);
 
+  const[soundOn,setSoundOn]=useState(()=>{try{return localStorage.getItem(DRAFT_SOUND_KEY)!=="off";}catch(e){return true;}});
+  function toggleSound(){
+    const v=!soundOn;setSoundOn(v);
+    try{localStorage.setItem(DRAFT_SOUND_KEY,v?"on":"off");}catch(e){}
+    if(v){draftAudioCtx();setTimeout(()=>draftSound("toggle"),30);}
+  }
   async function toggleNotifPref(key){
+    draftSound("toggle");
     const next={...notifPrefs,[key]:!notifPrefs[key]};
     setNotifPrefs(next);
     const res=await fetch(`${SUPABASE_URL}/rest/v1/notification_preferences`,{
@@ -6742,6 +6763,15 @@ function SettingsPanel({membership, leagueCtx, onClose}){
 
           {tab==="notifications"&&(
             <div>
+              <div className="form-toggle-row" style={{display:"flex",alignItems:"center",justifyContent:"space-between",padding:"0 0 14px",marginBottom:16,borderBottom:"1px solid rgba(34,34,51,0.8)"}}>
+                <div style={{paddingRight:14}}>
+                  <div style={{fontSize:13,fontWeight:600,color:"#e8e8f0"}}>Sound effects</div>
+                  <div style={{fontSize:11,color:"#6a6a7e",marginTop:2}}>Subtle sounds as you use the site, and the Draft Room's sounds. Saved on this device.</div>
+                </div>
+                <label role="switch" aria-checked={soundOn} style={{width:40,height:22,borderRadius:11,border:"none",background:soundOn?"#34d399":"#3a3a50",cursor:"pointer",position:"relative",transition:"background 0.2s",flexShrink:0}} onClick={toggleSound}>
+                  <div style={{width:16,height:16,borderRadius:"50%",background:"#fff",position:"absolute",top:3,left:soundOn?20:3,transition:"left 0.2s"}}/>
+                </label>
+              </div>
               <div style={{fontSize:12,color:"#6a6a7e",marginBottom:20,lineHeight:1.6}}>Choose which events notify you. These apply across every league you're in.</div>
               {notifLoading&&<div style={{fontSize:12,color:"#6a6a7e"}}>Loading…</div>}
               {notifPrefs&&[
