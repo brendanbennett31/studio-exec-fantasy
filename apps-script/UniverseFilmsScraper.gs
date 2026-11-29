@@ -224,6 +224,22 @@ function ufTmdbDiscoverPage(startDate, endDate, page) {
   return JSON.parse(resp.getContentText());
 }
 
+// Not films: live sports, concerts and event screenings ("NFL Netflix Gameday: ... Packers vs.
+// Rams", "F1 on Apple TV Live in IMAX: Italy Race") and re-releases ("Avengers Endgame: Encore")
+// show up in TMDb's theatrical listings but aren't draftable. Kept narrow on purpose: a real
+// film titled "F1", "Anniversary" or "Freddy vs. Jason", or a concert film, still gets through.
+// The IMDb-id rule in scrapeUniverseFilms() is the main guard; this list only catches the obvious.
+var UF_NON_FILM_PATTERNS = [
+  /\bgameday\b/i, /\blive in imax\b/i, /\blive from\b/i,            // event screenings
+  /\b(nfl|nba|mlb|nhl|ufc|wwe)\b/i, /\bf1\b.*\b(race|grand prix)\b/i,   // sports ("F1" the film still passes)
+  /:\s*encore\b/i, /\bencore (screening|presentation)\b/i,              // re-releases
+  /\bre-?release\b/i, /\bremaster(ed)?\b/i, /\b\d+(st|nd|rd|th) anniversary\b/i, /\banniversary (edition|re-?release|screening)\b/i,
+  /\bmet opera\b/i, /\bnational theatre live\b/i                        // stage broadcasts
+];
+function ufLooksLikeNonFilm(title) {
+  return UF_NON_FILM_PATTERNS.some(function(re) { return re.test(title || ""); });
+}
+
 // Runtime + imdb_id aren't in discover's list response, only per-film detail.
 function ufTmdbFilmDetails(tmdbId) {
   var url = "https://api.themoviedb.org/3/movie/" + tmdbId + "?api_key=" + TMDB_API_KEY + "&append_to_response=external_ids";
@@ -248,7 +264,7 @@ function scrapeUniverseFilms() {
   Object.keys(existingFilms).forEach(function(k) { if (existingFilms[k].imdb_id) existingByImdb[existingFilms[k].imdb_id] = existingFilms[k]; });
   var seenThisRun = {}; // two different films can share a title; the first one wins so dates don't flip-flop
 
-  var added = [], updated = [], skippedShorts = [], failed = [];
+  var added = [], updated = [], skippedShorts = [], skippedNonFilms = [], heldNoImdb = [], failed = [];
   var candidateCount = 0;
 
   ufSeasonWindows(true).forEach(function(season) {
@@ -296,6 +312,7 @@ function scrapeUniverseFilms() {
         }
 
         // Genuinely new film
+        if (ufLooksLikeNonFilm(r.title)) { skippedNonFilms.push(r.title); return; }
         var details = ufTmdbFilmDetails(r.id);
         if (!details) { failed.push(r.title); return; }
 
@@ -306,7 +323,12 @@ function scrapeUniverseFilms() {
         }
 
         var newImdbId = (details.external_ids && details.external_ids.imdb_id) || null;
-        var sameFilm = newImdbId && existingByImdb[newImdbId];
+        // Films join by IMDb id everywhere (box office, Oscars, picks), and every non-film that
+        // slipped in had none. Hold the title back instead of adding it: a real film gets its
+        // IMDb id within days and is added on a later run; an event never does. Players and
+        // admins can still ask for a specific title through the film-request email approval.
+        if (!newImdbId) { heldNoImdb.push(r.title + (r.release_date ? " (" + r.release_date + ")" : "")); Utilities.sleep(250); return; }
+        var sameFilm = existingByImdb[newImdbId];
         if (sameFilm) {
           // Already in the Universe under another title. Keep the Universe's title (it's the one
           // leagues see); only pick up a corrected release date, same as a title match would.
@@ -341,6 +363,8 @@ function scrapeUniverseFilms() {
   Logger.log("Added (" + added.length + "):\n" + (added.join("\n") || "  none"));
   Logger.log("Updated (" + updated.length + "):\n" + (updated.join("\n") || "  none"));
   Logger.log("Skipped as shorts (" + skippedShorts.length + "):\n" + (skippedShorts.join("\n") || "  none"));
+  Logger.log("Skipped as not films -- events, re-releases (" + skippedNonFilms.length + "):\n" + (skippedNonFilms.join("\n") || "  none"));
+  Logger.log("Held back, no IMDb id yet (" + heldNoImdb.length + "):\n" + (heldNoImdb.join("\n") || "  none"));
   Logger.log("Failed (" + failed.length + "):\n" + (failed.join("\n") || "  none"));
 }
 

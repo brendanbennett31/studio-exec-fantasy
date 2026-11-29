@@ -1,10 +1,16 @@
 {
   "name": "Studio Exec Fantasy",
   "short_name": "Studio Exec",
-  "description": "Studio Exec Fantasy League - Season 1 (2026/27)",
-  "start_url": ".",
+  "description": "Fantasy league for the box office: draft the season's films and score on box office and Oscars.",
+  "id": "/dashboard",
+  "start_url": "/dashboard",
+  "scope": "/",
   "display": "standalone",
   "background_color": "#08080d",
   "theme_color": "#08080d",
-  "icons": []
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
 }

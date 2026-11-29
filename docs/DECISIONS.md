@@ -31,7 +31,9 @@ The Draft Room uses Supabase Realtime so bids appear instantly, with polling as 
 dropped sockets. Whichever connected client sees the clock hit zero calls `resolve_draft_item`;
 it's idempotent behind a row lock, so several clients racing is harmless. Every bid adds 5
 seconds (capped at a full clock) so last-second bids can be answered. Clients sync their clocks
-to the server via `draft_heartbeat`.
+to the server via `draft_heartbeat`. Reloads are queued: events within ~120ms merge into one
+load, one load runs at a time, and a bid only refetches the session, lots and bids; budgets and
+picks reload when a lot sells or the turn moves on. supabase-js loads only when a Draft Room opens.
 
 ### Scheduled work runs in Google Apps Script
 Scrapers and timed jobs (box office, film discovery, acquisition weeks, notifications) run as
@@ -56,3 +58,24 @@ same recipes are reused offline to rebuild demo-video soundtracks.
 
 ### "Admin", not "commissioner"
 Product wording choice by the owner. Applies to all user-facing text.
+
+### The league page loads in one round
+Everything that only needs the league id is requested at once; only the Oscar results and the
+Acquisitions budgets wait for the league row. Trends loads its own weekly snapshots when opened.
+Keep new data loads in that first `Promise.all` in `loadData` unless they truly depend on
+something else.
+
+### Every tab sits inside an error boundary
+`TabErrorBoundary` wraps each tab (and the whole page), so one crashing chart shows a "this tab hit
+a problem" card and reports itself through `error-report.js` instead of blanking the page.
+
+### Phones get their own layout (<= 640px)
+A bottom tab bar (Standings, Calendar, Trends, Awards, More), a one-line header, two-line standings
+cards and stacked By Price rows. Charts draw at their real pixel width on phones so labels stay
+readable, and they scrub by tap and drag. Small inline font sizes get a floor on phones through
+attribute selectors in the page's CSS (search "Phones: readable text"). Pinch-zoom is allowed.
+
+### Films without an IMDb id aren't auto-added
+The film scraper holds a title back until TMDb has its IMDb id, and skips obvious events and
+re-releases. Everything joins by IMDb id, and every non-film that slipped in (an NFL game, an F1
+race, a re-release) had none.

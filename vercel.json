@@ -40,5 +40,9 @@
       "source": "/wrapped",
       "destination": "/wrapped.html"
     }
+  ],
+  "redirects": [
+    { "source": "/landing", "destination": "/", "permanent": true },
+    { "source": "/landing.html", "destination": "/", "permanent": true }
   ]
 }

@@ -20,7 +20,7 @@ office plus Oscar nomination/win bonuses. A season runs Oscar to Oscar. Extras: 
 | Piece | Where | Notes |
 |---|---|---|
 | League app | `league.html` | One React 18 file inside `<script type="text/babel">`. Precompiled at deploy by `build/compile-league.js` into `league.app.<hash>.js`. Big (7k lines): keep edits surgical, search before adding a helper (a second `function X` silently overrides the first). |
-| Other pages | `index.html`, `landing.html`, `dashboard.html` (my leagues, create/join), `join.html`, `universe.html` (site-admin film list), `wrapped.html` (season recap), `about.html`, `reset-password.html` | Plain HTML + JS. |
+| Other pages | `index.html` (landing page; `/landing` redirects to it), `dashboard.html` (my leagues, create/join), `join.html`, `universe.html` (site-admin film list), `wrapped.html` (season recap), `about.html`, `reset-password.html` | Plain HTML + JS. |
 | Build/deploy | `vercel.json`, `build/build.js` | Only top-level site files are published to `dist/`; `migrations/`, `tests/`, `apps-script/` are never public. |
 | Database | Supabase project `fymkwkbatklfynnhxrsf` | Postgres + Auth; Realtime only for the Draft Room. Pages call REST directly with the publishable key (public by design). Every write is guarded by RLS or a SECURITY DEFINER RPC. |
 | Schema history | `migrations/NNN_name.sql` | Run by hand in the Supabase SQL editor. Numbered in order. |

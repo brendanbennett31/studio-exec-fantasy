@@ -36,12 +36,14 @@
   });
   window.sefReportError = report;
 
-  // React pages render into #root. If the libraries loaded but #root is still empty after
-  // 12s, the page is broken for this visitor (most often a JSX compile error after a deploy).
+  // React pages render into #root. If React loaded but #root is still empty after 12s, the
+  // page is broken for this visitor (a crash before first paint, or a bad bundle after a
+  // deploy). This used to also require window.Babel, which the precompiled league page no
+  // longer loads, so the alarm could never fire there.
   window.addEventListener("load", function () {
     setTimeout(function () {
       var root = document.getElementById("root");
-      if (root && !root.children.length && window.React && window.Babel) {
+      if (root && !root.children.length && window.React) {
         report("Page did not render", "root still empty 12s after load on " + location.pathname);
       }
     }, 12000);
