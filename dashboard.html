@@ -26,6 +26,13 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet"/>
 <style>
+/* Select boxes: the browser's own arrow sat at odd spots (Safari indents the text and tucks a
+   small chevron against the edge), so every select draws one chevron with the same padding and
+   height as the text inputs next to it. !important beats inline background shorthands. */
+select{-webkit-appearance:none;-moz-appearance:none;appearance:none;cursor:pointer;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%239a9ab0' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")!important;background-repeat:no-repeat!important;background-position:right 14px center!important;background-size:12px 8px!important;padding-right:38px!important}
+select::-ms-expand{display:none}
+select option{background:#1a1a28;color:#e8e8f0}
+
 /* Visitors who ask their device for less motion get the finished state straight away. */
 @media (prefers-reduced-motion: reduce){*,*::before,*::after{animation-duration:0.01ms!important;animation-delay:0s!important;animation-iteration-count:1!important;transition-duration:0.01ms!important;transition-delay:0s!important;scroll-behavior:auto!important}}
 
@@ -217,6 +224,7 @@ body.dragging-leagues,body.dragging-leagues *{cursor:grabbing!important;user-sel
 .form-input:focus{border-color:rgba(245,200,66,0.4)}
 .form-input::placeholder{color:var(--muted)}
 .form-input[type=number]{-moz-appearance:textfield}
+.form-input[type=number]::-webkit-inner-spin-button,.form-input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
 .form-section-label{font-size:10px;font-weight:600;letter-spacing:0.18em;text-transform:uppercase;color:var(--gold);margin:24px 0 14px;padding-bottom:8px;border-bottom:1px solid var(--border)}
 .settings-mode-toggle{display:flex;gap:6px;margin-top:20px;padding:4px;background:var(--bg3);border-radius:9px;border:1px solid var(--border)}
 .mode-tab{flex:1;padding:9px 12px;border:none;background:transparent;color:var(--muted);font-family:'Inter',sans-serif;font-size:13px;font-weight:600;border-radius:6px;cursor:pointer;transition:background 0.15s,color 0.15s;white-space:nowrap}
