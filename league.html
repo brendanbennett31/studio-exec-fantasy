@@ -426,26 +426,21 @@ let DISPLAY = {};
 // The account-level player name (profiles.display_name), rebuilt per league.
 let PLAYER_NAMES = {};
 const BUDGET = 500;
-// Hand-entered unspent budgets for the two leagues that pre-date the Acquisitions budget
-// system (Patrick has no account in either, so his team is still the old code "PATRICK").
-// Scoped to those league ids: every other league gets its remainder from Acquisitions, and a
-// team that merely happens to be named "BB" or "PATRICK" must not inherit these numbers.
+// The two original leagues keep the team colors their players already know (see loadData).
 const LEGACY_REMAINDER_LEAGUES = new Set(['c388b799-6240-46c4-ba75-da8a0d2e8db5','dafbb0fd-7b29-41ac-8b15-dd002cdc6db7']);
-const REMAINDERS = { BB: { remaining: 18 }, PATRICK: { remaining: 9 }, BRANDON: { remaining: 0 }, RAFA: { remaining: 0 }, KAI: { remaining: 0 } };
 
-// Populated per-league (see loadData's league_picks branch) when
-// acquisitions_enabled is true, via the league_acquisitions_budgets() RPC.
-// REMAINDERS above was never a real dynamic feature -- it's a hand-written
-// constant describing only the original sef-2026 league's specific
-// situation, meaningless for any other league. For a league that's opted
-// into Acquisitions, this replaces it as the one "leftover money" figure:
-// per the rules, unspent Acquisitions budget (which already includes the
-// 25%-converted draft remainder) is what actually rolls into the final
-// total, not the original draft remainder by itself.
+// Unspent budget ("remainder") per team, in $M. One rule everywhere (migration 072): it comes
+// from the server's league_standings() -- the same numbers the dashboard, Wrapped and the
+// new-leader alert use -- so this page can't disagree with them. For a league with
+// Acquisitions on it's that budget (which absorbs the converted draft remainder); otherwise
+// it's budget minus draft spend. Filled in loadData before the slate renders.
+let SERVER_REMAINING = {};
+// Per-team Acquisitions breakdown (league_acquisitions_budgets()), still used for the
+// Acquisitions budget badge and hover details when that feature is on.
 let ACQ_BUDGETS = {};
 function getTeamRemainder(name){
   if(LEAGUE_CONTEXT?.acquisitions_enabled && ACQ_BUDGETS[name]) return ACQ_BUDGETS[name];
-  return LEGACY_REMAINDER_LEAGUES.has(LEAGUE_UUID) ? (REMAINDERS[name]||null) : null;
+  return name in SERVER_REMAINING ? { remaining: SERVER_REMAINING[name] } : null;
 }
 
 function fmt(n){if(Math.abs(n)>=1e9)return"$"+(n/1e9).toFixed(2)+"B";if(Math.abs(n)>=1e6)return"$"+(n/1e6).toFixed(1)+"M";if(Math.abs(n)>=1e3)return"$"+(n/1e3).toFixed(0)+"K";return"$"+n.toLocaleString()}
@@ -1317,7 +1312,7 @@ function App(){
             PLAYER_NAMES = newPlayerNames;
 
             // Real per-team Acquisitions budget breakdown, replacing the
-            // legacy hardcoded REMAINDERS for any league that's opted in
+            // per-team Acquisitions breakdown for any league that's opted in
             // (see getTeamRemainder() above).
             if(LEAGUE_CONTEXT?.acquisitions_enabled){
               try{
@@ -1345,6 +1340,15 @@ function App(){
               }catch(e){ console.warn("[acquisitions] budgets fetch failed:", e.message); }
             }
 
+            // unspent budget per team from the server's standings (one scoring rule, migration 072)
+            try{
+              const session=getSession();
+              const r=await fetch(`${SUPABASE_URL}/rest/v1/rpc/league_standings`,{method:"POST",
+                headers:{"apikey":SUPABASE_ANON_KEY,"Authorization":`Bearer ${session?.access_token||SUPABASE_ANON_KEY}`,"Content-Type":"application/json"},
+                body:JSON.stringify({p_league_id:LEAGUE_UUID})});
+              const st=r.ok?await r.json():null;
+              if(Array.isArray(st)){ const m={}; st.forEach(t=>{m[t.team]=Number(t.remaining_m||0);}); SERVER_REMAINING=m; }
+            }catch(e){ console.warn("[standings] remaining budgets fetch failed:", e.message); }
             setFilms(films);
             setLiveStatus("live");
             slateLoaded=true;
