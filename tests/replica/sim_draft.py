@@ -89,8 +89,8 @@ while True:
     except ApiError as e:
         note('  nominate refused', truth[pick][0], e.msg); taken.add(pick); continue
     taken.add(pick); items += 1
-    # bidding war
-    high, holder = None, None
+    # bidding war (nominating places the nominator's opening bid at the league minimum, migration 070)
+    high, holder = 10, cur
     for _ in range(200):
         moved = False
         for b in random.sample(players, len(players)):
