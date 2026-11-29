@@ -74,6 +74,59 @@ header{position:sticky;top:0;z-index:50;height:60px;padding:0 32px;display:flex;
 
 /* ── LEAGUE CARDS ── */
 .leagues-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px}
+/* ── ACROSS YOUR LEAGUES (2+ leagues only) ── */
+.across-count{font-size:12px;color:var(--muted)}
+.across-tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.across-tile{background:linear-gradient(180deg,#14141f,var(--bg2));border:1px solid var(--border);border-radius:12px;padding:14px 16px;min-width:0;animation:acrossIn .5s cubic-bezier(.2,.8,.2,1) both}
+.across-tile .k{font-size:10px;font-weight:600;letter-spacing:0.14em;text-transform:uppercase;color:var(--muted)}
+.across-tile .v{font-family:'Bebas Neue',sans-serif;font-size:30px;letter-spacing:0.03em;line-height:1.1;margin-top:4px;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.across-tile .v span{font-size:18px;color:var(--muted)}
+.across-tile .v.title{font-family:'Inter',sans-serif;font-size:16px;font-weight:600;letter-spacing:0;line-height:1.3;margin:10px 0 6px}
+.across-tile .s{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.across-list{margin-top:12px;border:1px solid var(--border);border-radius:12px;overflow:hidden;background:var(--bg2)}
+.across-row{display:grid;grid-template-columns:minmax(0,1.6fr) 110px minmax(0,1.3fr) 92px 64px 70px 14px;gap:14px;align-items:center;padding:14px 18px;color:var(--text);text-decoration:none;border-top:1px solid var(--border);position:relative;transition:background .2s;animation:acrossIn .5s cubic-bezier(.2,.8,.2,1) both}
+.across-row:first-child{border-top:none}
+.across-row::before{content:'';position:absolute;left:0;top:10px;bottom:10px;width:3px;border-radius:0 3px 3px 0;background:var(--c)}
+.across-row:hover{background:#171724}
+.across-row .nm{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.across-row .st{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;gap:6px}
+.across-row .sw{width:8px;height:8px;border-radius:2px;background:var(--c);flex-shrink:0}
+.across-row .num{font-family:'Bebas Neue',sans-serif;font-size:26px;line-height:1;letter-spacing:0.03em}
+.across-row .num.lead{color:var(--gold)}
+.across-row .num span{font-family:'Inter',sans-serif;font-size:11px;color:var(--muted);letter-spacing:0}
+.across-row .dots{display:flex;gap:3px;margin-top:6px}
+.across-row .dots i{width:9px;height:4px;border-radius:2px;background:#2a2a3c}
+.across-row .dots i.me{background:var(--c);box-shadow:0 0 6px var(--c)}
+.across-row .gap{font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.across-row .gap b{font-weight:600}
+.across-row .gap .up{color:var(--green)}
+.across-row .gap .down{color:#f0a3a3}
+.across-row .stats{display:contents}
+.across-row .stat .v{font-family:'JetBrains Mono',monospace;font-size:13.5px;font-weight:700}
+.across-row .stat .k{font-size:10px;color:var(--muted);letter-spacing:0.06em;text-transform:uppercase}
+.across-row .go{color:var(--muted);font-size:18px;transition:transform .2s}
+.across-row:hover .go{transform:translateX(3px);color:var(--text)}
+.across-row .pending{grid-column:2 / 7;font-size:12.5px;color:var(--muted);font-style:italic}
+.across-hls{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+.across-hl{display:block;background:radial-gradient(120% 140% at 0% 0%,rgba(245,200,66,0.10),transparent 60%),var(--bg2);border:1px solid var(--border);border-radius:12px;padding:14px 16px;color:var(--text);text-decoration:none;transition:border-color .2s;animation:acrossIn .5s .3s cubic-bezier(.2,.8,.2,1) both}
+.across-hl:hover{border-color:#3a3a50}
+.across-hl .k{font-size:10px;font-weight:600;letter-spacing:0.14em;text-transform:uppercase;color:var(--gold)}
+.across-hl .t{font-weight:600;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.across-hl .s{font-size:12px;color:var(--muted)}
+.across-skel{border-radius:12px;background:linear-gradient(90deg,#13131d 0%,#1c1c2a 40%,#13131d 80%);background-size:200% 100%;animation:acrossSkel 1.3s ease-in-out infinite}
+@keyframes acrossSkel{from{background-position:120% 0}to{background-position:-80% 0}}
+@keyframes acrossIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@media(max-width:820px){
+  .across-tiles{grid-template-columns:1fr 1fr}
+  .across-tile .s,.across-tile .v.title{white-space:normal;overflow-wrap:anywhere}
+  .across-row{grid-template-columns:minmax(0,1fr) auto 14px;row-gap:8px}
+  .across-row .lg{grid-column:1}.across-row .rk{grid-column:2;text-align:right}.across-row .rk .dots{justify-content:flex-end}
+  .across-row .go{grid-column:3;grid-row:1}
+  .across-row .gap{grid-column:1 / 4}
+  .across-row .stats{grid-column:1 / 4;display:flex;gap:22px}
+  .across-row .pending{grid-column:1 / 3}
+  .across-hls{grid-template-columns:1fr}
+}
 .league-card{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:24px;display:flex;flex-direction:column;gap:16px;transition:border-color 0.2s,transform 0.15s;position:relative;cursor:pointer}
 .league-card:hover{border-color:#3a3a50;transform:translateY(-2px)}
 /* The hover transform makes each card its own stacking context, so the
@@ -647,6 +700,7 @@ async function init() {
 // Re-read the league list after Rename / Leave / Delete / Run it back. (These used to call
 // a loadDashboard() that never existed, so the list silently stayed stale until a reload.)
 async function loadDashboard() {
+  ACROSS = null;   // leagues may have changed (rename, leave, run it back)
   await loadLeagues();
   await loadNotificationBadges();
   renderDashboard();
@@ -710,6 +764,8 @@ function renderDashboard() {
     <div class="page-title">MY DASHBOARD</div>
     <div class="page-sub">Welcome back, ${escHtml(currentProfile.display_name || 'Exec')}.</div>
 
+    ${showAcross() ? `<div class="section" id="acrossPanel">${renderAcross()}</div>` : ''}
+
     <!-- LEAGUES SECTION -->
     <div class="section">
       <div class="section-header">
@@ -724,6 +780,110 @@ function renderDashboard() {
 
 
   `;
+  if (showAcross()) loadAcross();
+}
+
+// ── ACROSS YOUR LEAGUES ───────────────────────────────────────────────────────
+// Only for players in 2+ current leagues: how you're doing in each, side by side, plus a few
+// highlights. Scores come from the server's league_standings() (the same authoritative numbers
+// Wrapped uses), one call per league, fetched after the page has drawn.
+let ACROSS = null;            // { [leagueId]: { mine, teams, films } } once loaded
+let _acrossLoading = false;
+function acrossLeagues() { return applyLeagueOrder(userLeagues.filter(m => !isPastSeason(m.league))); }
+function showAcross() { return acrossLeagues().length >= 2; }
+function fmtBO(n) {
+  n = Number(n) || 0;
+  if (Math.abs(n) >= 1e9) return '$' + (n / 1e9).toFixed(2) + 'B';
+  if (Math.abs(n) >= 1e6) return '$' + (n / 1e6).toFixed(1) + 'M';
+  if (Math.abs(n) >= 1e3) return '$' + Math.round(n / 1e3) + 'K';
+  return '$' + Math.round(n);
+}
+async function loadAcross(force) {
+  if (_acrossLoading || (ACROSS && !force)) return;
+  _acrossLoading = true;
+  const list = acrossLeagues(), me = currentSession.user?.id, out = {};
+  await Promise.all(list.map(async m => {
+    const r = await sbFetch('/rest/v1/rpc/league_standings', { method: 'POST', body: JSON.stringify({ p_league_id: m.league.id }) });
+    const teams = (r.ok && Array.isArray(r.data)) ? r.data : [];
+    const mine = teams.find(t => t.user_id === me) || teams.find(t => t.team === m.team_name) || null;
+    out[m.league.id] = { teams, mine };
+  }));
+  ACROSS = out;
+  _acrossLoading = false;
+  const el = document.getElementById('acrossPanel');
+  if (el) el.innerHTML = renderAcross();
+}
+function renderAcross() {
+  const list = acrossLeagues();
+  const head = `<div class="section-header"><div class="section-title">Across your leagues</div><div class="across-count">${list.length} leagues</div></div>`;
+  if (!ACROSS) {
+    return head + `<div class="across-tiles">${'<div class="across-skel" style="height:86px"></div>'.repeat(4)}</div>
+      <div class="across-skel" style="height:${list.length * 66}px;margin-top:12px"></div>`;
+  }
+  const today = new Date().toISOString().slice(0, 10);
+  const rows = list.map(m => {
+    const a = ACROSS[m.league.id] || { teams: [], mine: null };
+    const mine = a.mine, n = a.teams.length;
+    const films = mine ? (mine.films || []).filter(f => !f.voided) : [];
+    const leader = a.teams.find(t => t.rank === 1);
+    const second = a.teams.find(t => t !== mine && t.rank >= 1 && (!mine || t.team !== mine.team));
+    return { m, a, mine, n, films, leader, second };
+  });
+  // summary numbers
+  const ranked = rows.filter(r => r.mine && r.films.length);
+  const leading = ranked.filter(r => r.mine.rank === 1).length;
+  const best = [...ranked].sort((x, y) => (x.mine.rank / x.n) - (y.mine.rank / y.n))[0];
+  const totalBO = rows.reduce((s, r) => s + (r.mine ? Number(r.mine.bo) : 0), 0);
+  const allFilms = rows.flatMap(r => r.films.map(f => ({ ...f, league: r.m.league.name, leagueId: r.m.league.id })));
+  const upcoming = allFilms.filter(f => f.release && f.release > today).sort((x, y) => x.release.localeCompare(y.release))[0];
+  const daysTo = d => Math.max(0, Math.round((new Date(d + 'T12:00:00') - new Date(today + 'T12:00:00')) / 864e5));
+  const topEarner = [...allFilms].sort((x, y) => Number(y.bo) - Number(x.bo))[0];
+  const bestValue = allFilms.filter(f => Number(f.bid) > 0 && Number(f.bo) > 0)
+    .map(f => ({ ...f, x: Number(f.bo) / (Number(f.bid) * 1e6) })).sort((x, y) => y.x - x.x)[0];
+
+  const tiles = [
+    ['Leading', ranked.length ? `${leading} <span>of ${ranked.length}</span>` : '—', ranked.length ? (leading ? 'leagues you\'re on top of' : 'not on top anywhere yet') : 'no drafts finished yet'],
+    ['Best position', best ? `#${best.mine.rank} <span>of ${best.n}</span>` : '—', best ? escHtml(best.m.league.name) : ''],
+    ['Box office on your slates', fmtBO(totalBO), `${allFilms.length} film${allFilms.length === 1 ? '' : 's'} across your studios`],
+    ['Next release', upcoming ? escHtml(upcoming.title) : '—', upcoming ? `${daysTo(upcoming.release) === 0 ? 'Today' : 'In ' + daysTo(upcoming.release) + ' day' + (daysTo(upcoming.release) === 1 ? '' : 's')} · ${escHtml(upcoming.league)}` : 'nothing scheduled'],
+  ].map(([k, v, sub], i) => `<div class="across-tile" style="animation-delay:${i * 60}ms"><div class="k">${k}</div><div class="v${i === 3 && upcoming ? ' title' : ''}">${v}</div><div class="s">${sub}</div></div>`).join('');
+
+  const order = [...rows].sort((x, y) => {
+    const ax = x.mine && x.films.length ? x.mine.rank / x.n : 9, ay = y.mine && y.films.length ? y.mine.rank / y.n : 9;
+    return ax - ay;
+  });
+  const leagueRows = order.map((r, i) => {
+    const color = r.m.color || 'var(--gold)';
+    const link = `/league?id=${r.m.league.id}`;
+    if (!r.mine || !r.films.length) {
+      return `<a class="across-row" href="${link}" style="--c:${color};animation-delay:${200 + i * 60}ms">
+        <div class="lg"><div class="nm">${escHtml(r.m.league.name)}</div><div class="st">${escHtml(r.m.team_name || '—')} · Season ${escHtml(r.m.league.season)}</div></div>
+        <div class="pending">${r.m.league.draft_mode === 'live' ? 'Draft coming up' : 'No films drafted yet'}</div><div class="go">›</div></a>`;
+    }
+    const me = r.mine, isLead = me.rank === 1;
+    const rival = isLead ? r.a.teams.filter(t => t.team !== me.team).sort((x, y) => x.rank - y.rank)[0] : r.leader;
+    const gap = rival ? Math.abs(Number(me.total) - Number(rival.total)) : 0;
+    const gapTxt = !rival ? '' : isLead ? `<b class="up">Leading by ${fmtBO(gap)}</b>` : `<b class="down">${fmtBO(gap)} behind</b> ${escHtml(rival.team)}`;
+    const dots = [...r.a.teams].sort((x, y) => x.rank - y.rank).map(t => `<i class="${t.team === me.team ? 'me' : ''}" title="#${t.rank} ${escHtml(t.team)}"></i>`).join('');
+    const released = r.films.filter(f => f.release && f.release <= today).length;
+    const roi = me.roi != null ? Number(me.roi).toFixed(1) + '×' : '—';
+    return `<a class="across-row" href="${link}" style="--c:${color};animation-delay:${200 + i * 60}ms">
+      <div class="lg"><div class="nm">${escHtml(r.m.league.name)}</div><div class="st"><span class="sw"></span>${escHtml(me.team)} · Season ${escHtml(r.m.league.season)}</div></div>
+      <div class="rk"><div class="num ${isLead ? 'lead' : ''}">#${me.rank}<span> of ${r.n}</span></div><div class="dots">${dots}</div></div>
+      <div class="gap">${gapTxt}</div>
+      <div class="stats"><div class="stat"><div class="v">${fmtBO(me.bo)}</div><div class="k">box office</div></div>
+      <div class="stat"><div class="v">${roi}</div><div class="k">return</div></div>
+      <div class="stat"><div class="v">${released}/${r.films.length}</div><div class="k">released</div></div></div>
+      <div class="go">›</div></a>`;
+  }).join('');
+
+  const hl = [];
+  if (topEarner && Number(topEarner.bo) > 0) hl.push(`<a class="across-hl" href="/league?id=${topEarner.leagueId}"><div class="k">Top earner</div><div class="t">${escHtml(topEarner.title)}</div><div class="s">${fmtBO(topEarner.bo)} · ${escHtml(topEarner.league)}</div></a>`);
+  if (bestValue && bestValue.x > 0) hl.push(`<a class="across-hl" href="/league?id=${bestValue.leagueId}"><div class="k">Best value</div><div class="t">${escHtml(bestValue.title)}</div><div class="s">${bestValue.x.toFixed(1)}× its $${Math.round(Number(bestValue.bid))}M price · ${escHtml(bestValue.league)}</div></a>`);
+
+  return head + `<div class="across-tiles">${tiles}</div>
+    <div class="across-list">${leagueRows}</div>
+    ${hl.length ? `<div class="across-hls">${hl.join('')}</div>` : ''}`;
 }
 
 function renderLeagues() {
