@@ -8,8 +8,10 @@ Code once you have the accounts below.
 - **GitHub**: accept the invite to `brendanbennett31/studio-exec-fantasy`.
 - **Supabase**: accept the invite to the project's organisation (project
   `fymkwkbatklfynnhxrsf`). You'll use the SQL editor to run migrations and export the schema.
-- **Google Apps Script**: accept the share of the "STUDIO EXE FANTASY" project (and the
-  "MASTER - STUDIO EXEC" sheet it's bound to).
+- **Google Apps Script**: the "STUDIO EXE FANTASY" project is bound to the "MASTER - STUDIO
+  EXEC" sheet, so Editor access to that sheet is all you need. Open the sheet, then
+  Extensions → Apps Script. Leave the scheduled triggers alone (they run under Brendan's account;
+  see CONTRIBUTING.md).
 - **The app itself**: your account is already a site admin (`profiles.is_admin`). League admin
   is per league (Manage tab).
 - **Claude Code**: installed and signed in on your Mac.

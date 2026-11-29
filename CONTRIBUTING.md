@@ -45,6 +45,12 @@ except through a pull request.
    → New version (the email approval buttons run on it; the URL doesn't change).
 3. Run the changed function once from the editor and check the execution log.
 
+The script is bound to the "MASTER - STUDIO EXEC" sheet: anyone with Editor on the sheet opens it
+from the sheet via Extensions → Apps Script. **Triggers (the schedules) belong to whoever created
+them and run under that person's Google account**, so they stay with Brendan: don't run
+`resetAllTriggers()` or any `create…Trigger()` function from another account, or the jobs will
+double up (this has happened before). Running a job once by hand from the editor is fine.
+
 ## If two PRs collide
 
 `league.html` is one large file, so overlapping edits are the main risk. Keep PRs small, land
