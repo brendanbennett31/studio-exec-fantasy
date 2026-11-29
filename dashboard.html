@@ -1707,7 +1707,7 @@ async function executeLAM() {
 
   } else if (_lamAction === 'leave') {
     // The server refuses if your studio owns films this season (migration 069),
-    // and hands the commissioner role on if you were the last one.
+    // and hands the admin role on if you were the last one.
     const { ok, data } = await sbFetch(
       `/rest/v1/league_members?league_id=eq.${_lamLeagueId}&user_id=eq.${currentSession.user.id}`,
       { method: 'DELETE', headers: { 'Prefer': 'return=representation' } }
@@ -1722,7 +1722,7 @@ async function executeLAM() {
       { method: 'DELETE', headers: { 'Prefer': 'return=representation' } });
     closeLAM();
     if (ok && data?.length) { showToast('League deleted'); await loadDashboard(); }
-    else showToast(data?.message || 'Only the commissioner can delete this league', true);
+    else showToast(data?.message || 'Only an admin can delete this league', true);
 
   } else if (_lamAction === 'duplicate') {
     const input = document.getElementById('lamConfirmInput');

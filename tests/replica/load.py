@@ -37,9 +37,11 @@ def main():
     psql("create database sef;")
     for r in ['anon', 'authenticated', 'service_role', 'authenticator']:
         psql("do $$ begin if exists (select 1 from pg_roles where rolname='%s') then execute 'drop owned by %s cascade'; end if; end $$;" % (r, r), 'sef')
-    c, o, e = psql("do $$ begin if not exists (select 1 from pg_roles where rolname='anon') then raise notice 'fresh'; end if; end $$;", 'sef')
+    # roles are cluster-wide: only create them the first time (a notice-based check was hidden by
+    # client_min_messages=warning, so a brand-new cluster skipped creating them)
+    c, o, e = psql("\\pset tuples_only on\nselect 'have-anon' from pg_roles where rolname='anon';", 'sef')
     boot = open(os.path.join(HERE, 'bootstrap.sql')).read()
-    if 'fresh' not in e:
+    if 'have-anon' in o:
         boot = '\n'.join(l for l in boot.splitlines() if not l.startswith(('create role', 'grant anon, authenticated')))
     c, o, e = psql(boot, 'sef')
     if c: print('BOOTSTRAP FAILED', e); sys.exit(1)

@@ -1,3 +1,11 @@
 node_modules/
 dist/
 .DS_Store
+
+# local test replica runtime (database, seed data, schema export, recordings)
+tests/replica/.run/
+tests/replica/seed/
+tests/replica/sef_schema.csv
+tests/replica/video/out/
+tests/replica/video/demo_state.json
+tests/replica/video/demo_ava_session.json
