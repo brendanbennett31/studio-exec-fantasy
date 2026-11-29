@@ -9,3 +9,4 @@ tests/replica/sef_schema.csv
 tests/replica/video/out/
 tests/replica/video/demo_state.json
 tests/replica/video/demo_ava_session.json
+tests/replica/_apply.sql

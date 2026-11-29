@@ -19,6 +19,8 @@
 <meta name="twitter:image" content="https://www.studioexecfantasy.com/og-card.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="manifest" href="/manifest.json">
+<meta name="theme-color" content="#08080d">
 <meta name="theme-color" content="#0d0d14">
 <link rel="preconnect" href="https://fonts.googleapis.com"/>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
@@ -645,7 +647,12 @@ async function init() {
   const userId = currentSession.user?.id;
   if (!userId) { signOut(); return; }
 
-  const { ok, data } = await sbFetch(`/rest/v1/profiles?id=eq.${userId}&select=*`);
+  // Everything the page needs starts at once (it used to be four rounds, one after another).
+  const profileP = sbFetch(`/rest/v1/profiles?id=eq.${userId}&select=*`);
+  const seasonsP = loadSeasons();
+  const restP = Promise.all([loadLeagues(), refreshUserMeta(), loadNominationSeasons(), loadNotificationBadges()]);
+  restP.catch(() => {});
+  const { ok, data } = await profileP;
   if (!ok || !data?.length) { signOut(); return; }
 
   currentProfile = data[0];
@@ -670,7 +677,7 @@ async function init() {
   if (_dname) _dname.textContent = currentProfile.display_name || '—';
   if (_demail) _demail.textContent = currentSession?.user?.email || '—';
 
-  await loadSeasons();
+  await seasonsP;
   const _clSeasonInput = document.getElementById('cl-season');
   if (_clSeasonInput) {
     // Seasons come from the seasons table: only ones whose Oscars haven't happened can be
@@ -684,17 +691,16 @@ async function init() {
     }
   }
 
-  // Load league memberships (plus the bits the cards need: saved order, nominations)
-  await Promise.all([loadLeagues(), refreshUserMeta(), loadNominationSeasons()]);
-  await loadNotificationBadges();
+  // League memberships, plus the bits the cards need: saved order, nominations, unread badges
+  await restP;
   renderDashboard();
 
-  // Keep the per-league unread badges fresh while the dashboard tab stays
-  // open, same 60s cadence as the bell icon in league.html.
-  setInterval(async () => {
-    await loadNotificationBadges();
-    renderDashboard();
-  }, 60000);
+  // Keep the per-league unread badges fresh while the dashboard is in view, same 60s cadence
+  // as the bell in league.html; a background tab skips the check and catches up when shown.
+  let _badgesAt = Date.now();
+  const refreshBadges = async () => { _badgesAt = Date.now(); await loadNotificationBadges(); renderDashboard(); };
+  setInterval(() => { if (!document.hidden) refreshBadges(); }, 60000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - _badgesAt > 30000) refreshBadges(); });
 }
 
 // Re-read the league list after Rename / Leave / Delete / Run it back. (These used to call
