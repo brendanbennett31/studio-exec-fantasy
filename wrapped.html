@@ -4,18 +4,18 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#0b0709">
-<title>Season Wrapped — Studio Exec Fantasy</title>
+<title>Season Wrapped · Studio Exec Fantasy</title>
 <meta name="description" content="The champion, the big swings, the busts. Relive the season.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Studio Exec Fantasy">
-<meta property="og:title" content="Season Wrapped — Studio Exec Fantasy">
+<meta property="og:title" content="Season Wrapped · Studio Exec Fantasy">
 <meta property="og:description" content="The champion, the big swings, the busts. Relive the season.">
 <meta property="og:image" content="https://www.studioexecfantasy.com/og-card.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Studio Exec Fantasy">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Season Wrapped — Studio Exec Fantasy">
+<meta name="twitter:title" content="Season Wrapped · Studio Exec Fantasy">
 <meta name="twitter:description" content="The champion, the big swings, the busts. Relive the season.">
 <meta name="twitter:image" content="https://www.studioexecfantasy.com/og-card.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -172,7 +172,7 @@ const fmt = n => { n = Number(n) || 0; const a = Math.abs(n), s = n < 0 ? '-' : 
   if (a >= 1e9) return s + '$' + (a / 1e9).toFixed(2) + 'B'; if (a >= 1e6) return s + '$' + (a / 1e6).toFixed(1) + 'M';
   if (a >= 1e3) return s + '$' + Math.round(a / 1e3) + 'K'; return s + '$' + Math.round(a); };
 const fmtM = m => fmt(Number(m) * 1e6);
-const pct = x => (x == null || !isFinite(x)) ? '—' : Math.round(x * 100) + '%';
+const pct = x => (x == null || !isFinite(x)) ? '–' : Math.round(x * 100) + '%';
 
 async function session() {
   try {
@@ -306,7 +306,7 @@ async function main() {
   const league = leagues[0];
   if (!league) { show('<div class="msg">This league is private or no longer exists.</div>'); return; }
   document.getElementById('lname').textContent = league.name;
-  document.title = `${league.name} — Season Wrapped`;
+  document.title = `${league.name} · Season Wrapped`;
   const results = (await get(`league_results?league_id=eq.${LEAGUE_ID}&select=*`).catch(() => []))[0];
   if (!results) {
     show(`<div class="msg"><div class="serif" style="font-size:28px;color:#fde68a;margin-bottom:10px">Still rolling</div>
@@ -356,7 +356,7 @@ function render(league, results, x) {
   h += `<div class="hero"><div class="eyebrow">${esc(league.name)} · Season ${esc(league.season_number || 1)} · ${esc(seasonLbl)}</div>
     <div class="trophy" aria-hidden="true" style="margin-top:18px">🏆</div>
     <h1 class="serif">${esc(champs.map(t => t.team).join(' & '))}</h1>
-    <div class="sub">${champs.length > 1 ? 'share the title' : `${esc(champ.player || 'The champion')} takes the season`} with <b>${fmt(champ.total)}</b>${runner && champs.length === 1 ? ` — ${fmt(champ.total - runner.total)} ahead of ${esc(runner.team)}` : ''}</div>
+    <div class="sub">${champs.length > 1 ? 'share the title' : `${esc(champ.player || 'The champion')} takes the season`} with <b>${fmt(champ.total)}</b>${runner && champs.length === 1 ? `, ${fmt(champ.total - runner.total)} ahead of ${esc(runner.team)}` : ''}</div>
     <div class="podium">${st.slice(0, 3).map(t => `<div class="pod${t.rank === 1 ? ' first' : ''}"><div class="p">${t.rank === 1 ? '1st' : t.rank === 2 ? '2nd' : t.rank === 3 ? '3rd' : t.rank + 'th'}</div><div class="n">${swatch(t.team)}${esc(t.team)}</div><div class="v" data-n="${t.total}" data-f="bo">${fmt(t.total)}</div></div>`).join('')}</div>
     ${last && st.length > 3 ? `<div class="note" style="position:relative">Sacko: <b style="color:var(--bad)">${esc(last.team)}</b></div>` : ''}</div>`;
   // ── tiles ──
@@ -368,8 +368,8 @@ function render(league, results, x) {
   // ── final standings ──
   h += `<section class="rv"><h2>Final standings</h2><div class="card scroll"><table><thead><tr><th>#</th><th>Studio</th><th>Box office</th><th>Oscars</th><th class="hide-sm">Unspent</th><th>Total</th><th class="hide-sm">ROI</th></tr></thead><tbody class="stg">
     ${st.map(t => `<tr${t.rank === 1 ? ' class="champ"' : ''}><td class="rank">${t.rank}</td><td class="team"><span class="tn">${swatch(t.team)}<b>${esc(t.team)}</b></span><div class="pl">${esc(t.player || '')}</div></td>
-      <td>${fmt(t.bo)}</td><td style="color:${t.oscar_m > 0 ? 'var(--gold)' : 'var(--muted)'}">${t.oscar_m > 0 ? '+' + fmtM(t.oscar_m) : '—'}</td>
-      <td class="hide-sm">${t.remaining_m > 0 ? fmtM(t.remaining_m) : '—'}</td><td><b>${fmt(t.total)}</b></td><td class="hide-sm">${t.spent > 0 ? pct(t.bo / (t.spent * 1e6)) : '—'}</td></tr>`).join('')}
+      <td>${fmt(t.bo)}</td><td style="color:${t.oscar_m > 0 ? 'var(--gold)' : 'var(--muted)'}">${t.oscar_m > 0 ? '+' + fmtM(t.oscar_m) : '–'}</td>
+      <td class="hide-sm">${t.remaining_m > 0 ? fmtM(t.remaining_m) : '–'}</td><td><b>${fmt(t.total)}</b></td><td class="hide-sm">${t.spent > 0 ? pct(t.bo / (t.spent * 1e6)) : '–'}</td></tr>`).join('')}
     </tbody></table><div class="note">Total = box office + Oscar bonuses${st.some(t => t.remaining_m > 0) ? ' + unspent Acquisitions budget' : ''}. ROI = box office ÷ money spent on films.</div></div></section>`;
   // ── the race ──
   const weeks = []; const byWeek = {};
@@ -389,7 +389,7 @@ function render(league, results, x) {
   const hit = top(real, f => f.bo);
   if (hit && hit.bo > 0) sups.push(['Box office champ', hit.title, `<b>${fmt(hit.bo)}</b> for ${esc(hit.team)} on a ${fmtM(hit.bid)} bid.`]);
   const steal = top(real.filter(f => f.bid > 0 && f.bo > 0), f => f.bo / f.bid);
-  if (steal) sups.push(['Steal of the season', steal.title, `${esc(steal.team)} paid ${fmtM(steal.bid)} and got <b>${fmt(steal.bo)}</b> — ${pct(steal.bo / (steal.bid * 1e6))} return.`]);
+  if (steal) sups.push(['Steal of the season', steal.title, `${esc(steal.team)} paid ${fmtM(steal.bid)} and got <b>${fmt(steal.bo)}</b>, a ${pct(steal.bo / (steal.bid * 1e6))} return.`]);
   const bust = top(real.filter(f => f.bid > 0), f => f.bid * 1e6 - f.bo);
   if (bust && bust.bid * 1e6 > bust.bo) sups.push(['Biggest bust', bust.title, `${esc(bust.team)} spent ${fmtM(bust.bid)}; it earned <b>${fmt(bust.bo)}</b>.`]);
   const pricey = top(real, f => f.bid);
@@ -425,7 +425,7 @@ function render(league, results, x) {
     const best = top(fs.filter(f => f.bid > 0 && f.bo > 0), f => f.bo / f.bid);
     return `<details class="studio"${t.rank === 1 ? ' open' : ''}><summary><span style="color:var(--muted);font-family:monospace">${t.rank}</span><span class="nm">${swatch(t.team)}${esc(t.team)} <span class="pl">${esc(t.player || '')}</span></span><span class="tot">${fmt(t.total)}</span></summary>
       <div class="body scroll"><table><thead><tr><th>Film</th><th></th><th>Bid</th><th>Box office</th><th class="hide-sm">Oscars</th></tr></thead><tbody>
-      ${fs.map(f => `<tr><td class="team" colspan="2">${esc(f.title)}${f.voided ? ' <span class="pl">(voided)</span>' : ''}${f.source === 'acquisition' ? ' <span class="pl">· acq.</span>' : ''}${best && best.pick_id === f.pick_id ? ' <span style="color:var(--good);font-size:11px">★ best value</span>' : ''}</td><td>${fmtM(f.bid)}</td><td>${fmt(f.bo)}</td><td class="hide-sm" style="color:${+f.oscar_m > 0 ? 'var(--gold)' : 'var(--muted)'}">${+f.noms > 0 ? `${f.noms}n${+f.wins + (f.bp_win ? 1 : 0) ? ' ' + (+f.wins + (f.bp_win ? 1 : 0)) + 'w' : ''} +${fmtM(f.oscar_m)}` : '—'}</td></tr>`).join('')}
+      ${fs.map(f => `<tr><td class="team" colspan="2">${esc(f.title)}${f.voided ? ' <span class="pl">(voided)</span>' : ''}${f.source === 'acquisition' ? ' <span class="pl">· acq.</span>' : ''}${best && best.pick_id === f.pick_id ? ' <span style="color:var(--good);font-size:11px">★ best value</span>' : ''}</td><td>${fmtM(f.bid)}</td><td>${fmt(f.bo)}</td><td class="hide-sm" style="color:${+f.oscar_m > 0 ? 'var(--gold)' : 'var(--muted)'}">${+f.noms > 0 ? `${f.noms}n${+f.wins + (f.bp_win ? 1 : 0) ? ' ' + (+f.wins + (f.bp_win ? 1 : 0)) + 'w' : ''} +${fmtM(f.oscar_m)}` : '–'}</td></tr>`).join('')}
       </tbody></table></div></details>`; }).join('')}</div></section>`;
   h += `<section class="center rv"><div class="note">Final as of ${new Date(results.finalized_at).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}.</div><br>
     <a class="btn" href="${esc(document.getElementById('back').href)}">Back to the league</a></section>`;

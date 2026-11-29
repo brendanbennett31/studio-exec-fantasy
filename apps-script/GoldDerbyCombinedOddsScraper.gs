@@ -615,7 +615,7 @@ function gdApproveRequest(action, reqId, id, over) {
     ufPatchFilmRequest(r.id, { status: "linked", resolved_at: now, resolution_imdb_id: imdb });
     return "“" + byImdb[imdb].title + "” was already in the Universe, so the request was linked to it.";
   }
-  if (existing[ufNormTitle(title)]) return "A film called “" + title + "” is already in the Universe. Nothing was added — use “Adjust title / date first” if it's a different film.";
+  if (existing[ufNormTitle(title)]) return "A film called “" + title + "” is already in the Universe. Nothing was added. Use “Adjust title / date first” if it's a different film.";
   if (!ufInsertFilm(title, date, imdb)) return "The database refused the add. Nothing was changed.";
   ufPatchFilmRequest(r.id, { status: "added", release_date: date, resolved_at: now, resolution_imdb_id: imdb });
   return "Added “" + title + "”" + (date ? " (" + date + ")" : "") + " to the Universe.";
