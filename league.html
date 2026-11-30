@@ -146,20 +146,36 @@ body.endgame .ptb{background:rgba(26,6,8,0.96);border-top-color:rgba(212,168,67,
   .sc-budget-phone{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px;padding:12px 16px;background:#0e0e16;border:1px solid #222233;border-top:none}
 }
 
-/* ── Phones: By Price rows stack (title on its own line, then price · owner · box office · ROI;
-   the date moves under the title and Legs is left for wider screens) ── */
-.bp-date-phone{display:none}
-@media (max-width:640px){
-  .bp-head{grid-template-columns:1fr auto auto auto!important;gap:16px!important}
-  .bp-head>:nth-child(3),.bp-head>:nth-child(4),.bp-head>:nth-child(7){display:none}
-  .bp-row{grid-template-columns:auto 16px 1fr auto!important;row-gap:6px;column-gap:8px!important}
-  .bp-row>:nth-child(1){grid-column:1/-1;padding-right:0!important}
-  .bp-row>:nth-child(1) [style*="white-space: nowrap"]{white-space:normal!important}
-  .bp-row>:nth-child(2){text-align:left!important}
-  .bp-row>:nth-child(4),.bp-row>:nth-child(7){display:none}
-  .bp-row>:nth-child(5){text-align:left!important}
-  .bp-date-phone{display:inline}
-}
+/* ── Phones: By Price is a compact spreadsheet (PurchasePriceTab renders it under 640px).
+   The film column takes whatever the four number columns leave; titles wrap to two lines
+   at most, so the table always fits the screen with no sideways scroll. ── */
+.bpt-controls{display:flex;gap:8px;margin-bottom:10px}
+.bpt-controls select{flex:1;min-width:0;min-height:44px;background-color:#111119;border:1px solid #2a2a3a;border-radius:8px;color:#e8e8f0;padding-left:14px}
+.bpt{background:#111119;border:1px solid #222233;border-radius:10px;overflow:hidden}
+.bpt-row{display:grid;grid-template-columns:minmax(0,1fr) 52px 56px 40px 38px;column-gap:5px;align-items:center;padding:8px 10px;border-bottom:1px solid #1a1a26}
+.bpt-row:last-child{border-bottom:none}
+.bpt-row.alt{background:#0c0c14}
+.bpt-row.today{background:rgba(212,168,67,0.08)}
+.bpt-head{background:#0e0e16;border-bottom:1px solid #222233;padding-top:0;padding-bottom:0}
+.bpt-head button{min-height:44px;background:none;border:none;padding:0;color:#9a9ab0;font:700 12px 'Helvetica Neue',-apple-system,sans-serif;
+  text-transform:uppercase;letter-spacing:.03em;text-align:right;white-space:nowrap;cursor:pointer}
+.bpt-head button:first-child{text-align:left}
+.bpt-head button.on{color:#d4a843}
+.bpt-head button span{margin-left:2px}
+.bpt-film{min-width:0}
+.bpt-title{font-size:13px;font-weight:600;line-height:1.25;color:#e8e8f0;overflow-wrap:anywhere;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.bpt-title a{color:inherit;text-decoration:none}
+.bpt-award{font-weight:500;color:#c9a050}
+.bpt-row.voided .bpt-title{color:#f87171;text-decoration:line-through}
+.bpt-sub{display:flex;flex-wrap:wrap;align-items:center;gap:0 6px;margin-top:2px;font-size:12px;color:#9a9ab0;white-space:nowrap;min-width:0}
+.bpt-sub .who{display:inline-flex;align-items:center;gap:4px;color:#c8c8d8;overflow:hidden;text-overflow:ellipsis;min-width:0;max-width:100%}
+.bpt-sub .when{display:inline-flex;align-items:center;gap:3px;flex-shrink:0}
+.bpt-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.bpt-num{font:600 12px ui-monospace,Menlo,monospace;text-align:right;white-space:nowrap;color:#e8e8f0}
+.bpt-empty{padding:16px;text-align:center;font-size:13px;color:#9a9ab0}
+.bpt-foot{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 14px;margin-top:10px;font-size:12px;color:#9a9ab0}
+.bpt-foot span{display:inline-flex;align-items:center;gap:4px}
 
 /* ── Phones: readable text ───────────────────────────────────────────────────
    Most sizes are inline styles, so the floor is applied by matching them (React writes
@@ -667,13 +683,16 @@ const TAB_ICONS={
   timeline:<><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4" strokeLinecap="round"/></>,
   trends:<path d="M3 17l6-6 4 4 8-8M15 7h6v6" strokeLinecap="round" strokeLinejoin="round"/>,
   awards:<><circle cx="12" cy="8" r="5"/><path d="M8.5 12.5L7 21l5-3 5 3-1.5-8.5"/></>,
+  purchase:<><path d="M3 12.2V4a1 1 0 0 1 1-1h8.2a1 1 0 0 1 .7.3l8.4 8.4a1 1 0 0 1 0 1.4l-8.2 8.2a1 1 0 0 1-1.4 0L3.3 12.9a1 1 0 0 1-.3-.7z" strokeLinejoin="round"/><circle cx="8" cy="8" r="1.6"/></>,
   more:<><circle cx="5" cy="12" r="1.6" fill="currentColor"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/><circle cx="19" cy="12" r="1.6" fill="currentColor"/></>,
 };
-// tabs: the main tab list; alpha: the ALPHA ones. The first four of Standings / Calendar /
-// Trends / Awards (in the league's own order) sit on the bar; everything else is under More.
-function PhoneTabBar({tabs,alpha,tab,setTab,theme}){
+// tabs: the main tab list; alpha: the ALPHA ones. Four tabs sit on the bar, in the league's
+// own order: Standings, Calendar, By Price, Trends. In the awards endgame Awards takes
+// Calendar's place. Everything else (Awards or Calendar, Draft Room, Rules, Manage, the
+// ALPHA tabs) is under More.
+function PhoneTabBar({tabs,alpha,tab,setTab,theme,endgame}){
   const[sheet,setSheet]=useState(false);
-  const primaryIds=["standings","timeline","trends","awards"];
+  const primaryIds=["standings",endgame?"awards":"timeline","purchase","trends"];
   const primary=tabs.filter(t=>primaryIds.includes(t.id));
   const rest=[...tabs.filter(t=>!primaryIds.includes(t.id)),...alpha.map(t=>({...t,alpha:true}))];
   const inMore=rest.some(t=>t.id===tab);
@@ -1174,6 +1193,7 @@ function PurchasePriceTab({films,data}){
   const[sortCol,setSortCol]=useState("bid");
   const[sortDir,setSortDir]=useState("desc");
   const[filterTeam,setFilterTeam]=useState("ALL");
+  const isPhone=useIsPhone();
 
   const allFilms=[...films].filter(f=>filterTeam==="ALL"||f.team===filterTeam);
   allFilms.sort((a,b)=>{
@@ -1193,6 +1213,7 @@ function PurchasePriceTab({films,data}){
     }
     else if(sortCol==="title"){return sortDir==="asc"?a.title.localeCompare(b.title):b.title.localeCompare(a.title);}
     else{va=0;vb=0;}
+    if(!va!==!vb) return va?-1:1;   // films with no number yet (not out) stay at the bottom either way
     return sortDir==="asc"?va-vb:vb-va;
   });
 
@@ -1206,9 +1227,7 @@ function PurchasePriceTab({films,data}){
   const totalBO=allFilms.reduce((s,f)=>s+f.bo,0);
   const releasedCount=allFilms.filter(f=>f.bo>0).length;
 
-  return(
-    <div>
-      {/* Summary bar */}
+  const summary=(
       <div style={{display:"flex",gap:6,marginBottom:12,flexWrap:"wrap"}}>
         <div style={{flex:1,background:"#111119",border:"1px solid #222233",borderRadius:8,padding:"10px 14px",minWidth:100}}>
           <div style={{fontFamily:"monospace",fontSize:15,fontWeight:700,color:"#d4a843"}}>{fmtMil(totalBid)}</div>
@@ -1223,6 +1242,79 @@ function PurchasePriceTab({films,data}){
           <div style={{fontSize:9,color:"#9a9ab0",textTransform:"uppercase",letterSpacing:"0.08em",marginTop:2}}>Released</div>
         </div>
       </div>
+  );
+
+  // Phones: the same spreadsheet as desktop, fitted to the screen width with no sideways
+  // scroll. The film column takes what's left after four number columns (Paid, Box office,
+  // ROI, Legs); a long title wraps to two lines, and the owner and release date sit in one
+  // small line under it. Tap a column heading to sort, tap it again to flip the order.
+  if(isPhone){
+    const cols=[["title","Film"],["bid","Paid"],["bo","Dom BO"],["poi","ROI"],["legs","Legs"]];
+    const lockIcon=<svg width="10" height="10" viewBox="0 0 12 12" fill="none" aria-label="Box office final" role="img"><rect x="2" y="5.5" width="8" height="5.5" rx="1" stroke="currentColor" strokeWidth="1.4"/><path d="M4 5.5V4a2 2 0 0 1 4 0v1.5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round"/></svg>;
+    return(
+      <div>
+        {summary}
+        <div className="bpt-controls">
+          <select aria-label="Show films owned by" value={filterTeam} onChange={e=>setFilterTeam(e.target.value)}>
+            <option value="ALL">All players</option>
+            {Object.keys(EXEC_COLORS).map(t=><option key={t} value={t}>{PLAYER_NAMES[t]||DISPLAY[t]||t}</option>)}
+          </select>
+        </div>
+
+        <div className="bpt" role="table" aria-label="Films by price paid">
+          <div className="bpt-row bpt-head" role="row">
+            {cols.map(([c,l])=>(
+              <button key={c} role="columnheader" className={sortCol===c?"on":undefined}
+                aria-sort={sortCol===c?(sortDir==="asc"?"ascending":"descending"):"none"}
+                onClick={()=>{ if(sortCol===c) setSortDir(d=>d==="asc"?"desc":"asc"); else { setSortCol(c); setSortDir(c==="title"?"asc":"desc"); } }}>
+                {l}{sortCol===c&&<span aria-hidden="true">{sortDir==="desc"?"↓":"↑"}</span>}
+              </button>
+            ))}
+          </div>
+
+          {allFilms.map((f,i)=>{
+            const today=isReleaseDay(f.release);
+            const relLabel=f.release?(()=>{const p=f.release.split("-");return["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][parseInt(p[1])-1]+" "+parseInt(p[2]);})():"TBA";
+            const playing=!f.voided&&!f.locked&&(f.bo>0||f.status==="released");
+            const legs=(f.opening>0&&f.bo>0)?(f.bo/f.opening):null;
+            const legsColor=legs===null?"#80809a":legs>=3?"#34d399":legs>=2?"#86efac":legs>=1.5?"#fbbf24":"#f87171";
+            const poi=f.bo>0?((f.bo/(f.bid*1e6))*100):null;
+            const poiColor=f.voided?"#f87171":poi===null?"#80809a":poi>=200?"#34d399":poi>=100?"#86efac":poi>=50?"#fbbf24":"#f87171";
+            const owner=PLAYER_NAMES[f.team]||DISPLAY[f.team]||f.team;
+            const cls="bpt-row"+(i%2?" alt":"")+(today?" today":"")+(f.voided?" voided":"");
+            return(
+              <div key={f.title+"|"+f.team+"|"+i} className={cls} role="row">
+                <div className="bpt-film" role="cell">
+                  <div className="bpt-title">
+                    {bomUrl(f)?<a href={bomUrl(f)} target="_blank" rel="noopener noreferrer">{f.title}</a>:f.title}
+                    {f.awardLabel&&<span className="bpt-award"> ({f.awardLabel})</span>}
+                  </div>
+                  <div className="bpt-sub">
+                    <span className="who"><span className="bpt-dot" style={{background:EXEC_COLORS[f.team]}}/>{owner}</span>
+                    <span className="when" style={playing?{color:"#34d399"}:today?{color:"#fbbf24"}:undefined}>{today?"Today":relLabel} {f.locked&&!f.voided&&lockIcon}</span>
+                  </div>
+                </div>
+                <div className="bpt-num" role="cell" style={{color:"#d4a843"}}>{fmtMil(f.bid)}</div>
+                <div className="bpt-num" role="cell" style={f.bo>0?undefined:{color:"#80809a"}}>{f.bo>0?fmtMil(f.bo/1e6):"–"}</div>
+                <div className="bpt-num" role="cell" style={{color:poiColor}}>{f.voided?"0%":poi!==null?poi.toFixed(0)+"%":"–"}</div>
+                <div className="bpt-num" role="cell" style={{color:legsColor}}>{legs!==null?legs.toFixed(1)+"x":"–"}</div>
+              </div>
+            );
+          })}
+          {allFilms.length===0&&<div className="bpt-empty">No films yet.</div>}
+        </div>
+        <div className="bpt-foot">
+          <span>{lockIcon} box office final</span>
+          <span><b style={{color:"#34d399",fontWeight:600}}>Green date</b> still in theaters</span>
+          <span>Tap a column to sort · {allFilms.length} film{allFilms.length===1?"":"s"}</span>
+        </div>
+      </div>
+    );
+  }
+
+  return(
+    <div>
+      {summary}
 
       {/* Filters */}
       <div style={{display:"flex",gap:6,marginBottom:12,flexWrap:"wrap",alignItems:"center"}}>
@@ -1270,7 +1362,6 @@ function PurchasePriceTab({films,data}){
                   }
                 </ReleaseDayBadge>
                 <div style={{marginTop:2,display:"flex",gap:4,alignItems:"center"}}>
-                  <span className="bp-date-phone" style={{fontFamily:"monospace",fontSize:11,color:"#9a9ab0"}}>{relLabel}</span>
                   {f.voided
                     ? <span style={{fontSize:8,background:"rgba(239,68,68,0.12)",color:"#ef4444",padding:"1px 5px",borderRadius:3}}>0% ROI</span>
                     : f.locked
@@ -1803,7 +1894,7 @@ function App(){
           </div>}
         </div>
       </div>}
-      {phoneTabs&&<PhoneTabBar tabs={tabList} alpha={alphaTabList} tab={tab} setTab={setTab} theme={theme}/>}
+      {phoneTabs&&<PhoneTabBar tabs={tabList} alpha={alphaTabList} tab={tab} setTab={setTab} theme={theme} endgame={endgameActive}/>}
       {/* Settings panel */}
       {!PUBLIC_VIEW_MODE&&showSettings&&<SettingsPanel membership={membership} leagueCtx={leagueCtx} onClose={()=>setShowSettings(false)}/>}
       {kickoff&&<SeasonKickoff teams={kickoff} onSwap={kickoffSwap} onReveal={()=>setRevealKey(k=>k+1)} onDone={()=>setKickoff(null)}/>}
