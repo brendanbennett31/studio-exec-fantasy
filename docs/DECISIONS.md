@@ -70,8 +70,12 @@ something else.
 a problem" card and reports itself through `error-report.js` instead of blanking the page.
 
 ### Phones get their own layout (<= 640px)
-A bottom tab bar (Standings, Calendar, Trends, Awards, More), a one-line header, two-line standings
-cards and stacked By Price rows. Charts draw at their real pixel width on phones so labels stay
+A bottom tab bar (Standings, Calendar, By Price, Trends, More; in the awards endgame Awards takes
+Calendar's place and Calendar moves under More), a one-line header and two-line standings cards.
+By Price stays a spreadsheet on phones, because players compare films row by row: four fixed number
+columns (Paid, Dom BO, ROI, Legs) and a film column that takes the rest, with the title wrapping to
+two lines and the owner and date in one small line under it. It fits 320px with no sideways scroll;
+tap a heading to sort. (A card-per-film version was tried and rejected as too spread out.) Charts draw at their real pixel width on phones so labels stay
 readable, and they scrub by tap and drag. Small inline font sizes get a floor on phones through
 attribute selectors in the page's CSS (search "Phones: readable text"). Pinch-zoom is allowed.
 
