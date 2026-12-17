@@ -22,6 +22,16 @@ inserting, after title-only matching kept failing on retitled films.
 Every league drafting the same film shares one scraped number instead of N copies.
 `league_picks` is the per-league join table.
 
+### The Box Office Mojo parser never guesses
+`extractDomesticBO` reads only the money figure after the "Domestic (NN%)" heading. If that
+isn't on the page it returns nothing and the film is logged under "no domestic box office". It
+used to fall back to "the first big dollar figure on the page", and when BOM redesigned its title
+page in December 2026 that figure became the worldwide total: for about ten days roughly 40% of
+films scored worldwide box office and the weekly snapshots jumped. A missing number is visible in
+the log; a wrong one isn't. The daily table is read by column heading for the same reason.
+`node tests/bom_parse_test.js` checks the parsers against both layouts; if BOM changes again,
+save a real page and pass it to that script (see its header).
+
 ### Budgets are derived, never stored
 Remaining draft and acquisition budgets are computed from picks/bids/refunds under a row lock
 (`draft_remaining_budget`, `acq_remaining_budget`). No wallet column can drift out of sync.
