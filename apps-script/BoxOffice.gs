@@ -45,29 +45,32 @@ function bomFetch(path) {
 }
 
 // Domestic lifetime total from a Box Office Mojo title page. Anchors on the
-// "Domestic (NN.N%)" summary heading and reads the first <span class="money">
-// after it -- the one place on the page that's unambiguously the real total
-// (the bare word "Domestic" first appears in a nav tab, nowhere near it).
-// Falls back to an older heuristic only if that anchor isn't on the page.
+// "Domestic (NN.N%)" summary heading and reads the first money span after it.
+// BOM's December 2026 redesign added a class to that span
+// (<span class="money mojo-hero-total-value">), so the class is matched loosely; the old
+// <span class="money"> still matches. There is deliberately NO fallback: the old one grabbed
+// the first big dollar figure on the page, which on the redesigned page is the WORLDWIDE
+// total, and every league silently scored worldwide box office for ~40% of films. If the
+// anchor is missing the film is reported under "no domestic box office" instead of guessed.
 function extractDomesticBO(html) {
   var domIdx = html.indexOf("Domestic (");
-  if (domIdx !== -1) {
-    var anchored = html.substring(domIdx, domIdx + 500).match(/class="money">\$([\d,]+)</);
-    if (anchored) return parseInt(anchored[1].replace(/,/g, ""), 10);
-  }
-  var idx = html.indexOf("Domestic");
-  if (idx === -1) return null;
-  var budgetIdx = html.indexOf("Budget", idx);
-  var win = budgetIdx === -1 ? html.substring(idx) : html.substring(idx, budgetIdx);
-  var m = win.match(/\$[\d,]{5,}/);
-  return m ? parseInt(m[0].replace(/[$,]/g, ""), 10) : null;
+  if (domIdx === -1) return null;
+  var m = html.substring(domIdx, domIdx + 600).match(/class="money[^"]*">\s*\$([\d,]+)\s*</);
+  return m ? parseInt(m[1].replace(/,/g, ""), 10) : null;
 }
 
+// Domestic opening weekend. Old pages label it "Domestic Opening"; the redesign says
+// "Opening Weekend <span ...>(domestic)</span>". The bare words "Opening Weekend" also head
+// the releases table further down, so only these two domestic labels are trusted.
 function extractOpeningWeekend(html) {
   var i = html.indexOf("Domestic Opening");
-  if (i === -1) return 0;
-  var m = html.substring(i, i + 600).match(/\$[\d,]+/);
-  return m ? parseInt(m[0].replace(/[$,]/g, ""), 10) : 0;
+  if (i === -1) {
+    var m0 = /Opening Weekend\s*(?:<[^>]*>\s*)*\(domestic\)/.exec(html);
+    if (!m0) return 0;
+    i = m0.index;
+  }
+  var m = html.substring(i, i + 600).match(/\$([\d,]+)/);
+  return m ? parseInt(m[1].replace(/,/g, ""), 10) : 0;
 }
 
 // ---- which films to fetch this run -----------------------------------------
@@ -199,6 +202,10 @@ function boScrapeUniverse() {
 // year. The year starts at the film's release year and rolls forward whenever the
 // month goes backwards (Dec -> Jan), so a December 2027 release correctly runs into
 // January 2028 (the old code only handled 2026 -> 2027).
+// Columns are found by their headings (Date, Daily, To Date), not by position: BOM's
+// December 2026 redesign dropped a column and put the weekday in the date ("Fri Nov 20"),
+// which made the old fixed positions skip every row (no daily rows were saved after Nov 27).
+// If a heading isn't found, the old positions are used.
 function parseReleasePageTable(html, startYear) {
   var results = [];
   var tableStart = html.indexOf("<table");
@@ -206,32 +213,43 @@ function parseReleasePageTable(html, startYear) {
   var tableEnd = html.indexOf("</table>", tableStart);
   if (tableEnd === -1) return results;
   var tableHtml = html.substring(tableStart, tableEnd + 8);
+  function clean(s) {
+    return s.replace(/<[^>]+>/g, "").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").trim();
+  }
 
   var MONTHS = { Jan: 1, Feb: 2, Mar: 3, Apr: 4, May: 5, Jun: 6, Jul: 7, Aug: 8, Sep: 9, Oct: 10, Nov: 11, Dec: 12 };
-  var year = parseInt(startYear, 10), prevMonth = 0, rowNum = 0;
+  var year = parseInt(startYear, 10), prevMonth = 0;
+  var colDate = 0, colDaily = 3, colToDate = 8;   // the pre-December 2026 layout
   var trPattern = /<tr[^>]*>([\s\S]*?)<\/tr>/gi, trMatch;
   while ((trMatch = trPattern.exec(tableHtml)) !== null) {
-    rowNum++;
-    if (rowNum === 1) continue; // header
-    var cells = [], tdPattern = /<td[^>]*>([\s\S]*?)<\/td>/gi, tdMatch;
-    while ((tdMatch = tdPattern.exec(trMatch[1])) !== null) {
-      cells.push(tdMatch[1].replace(/<[^>]+>/g, "").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").trim());
+    var heads = [], thPattern = /<th[^>]*>([\s\S]*?)<\/th>/gi, thMatch;
+    while ((thMatch = thPattern.exec(trMatch[1])) !== null) heads.push(clean(thMatch[1]).toLowerCase());
+    if (heads.length) { // heading row: learn where the columns are
+      for (var h = 0; h < heads.length; h++) {
+        if (heads[h] === "date") colDate = h;
+        else if (heads[h] === "daily") colDaily = h;
+        else if (heads[h] === "to date") colToDate = h;
+      }
+      continue;
     }
-    if (cells.length < 9) continue;
+    var cells = [], tdPattern = /<td[^>]*>([\s\S]*?)<\/td>/gi, tdMatch;
+    while ((tdMatch = tdPattern.exec(trMatch[1])) !== null) cells.push(clean(tdMatch[1]));
+    if (cells.length <= Math.max(colDate, colDaily, colToDate)) continue;
 
-    var dateParts = cells[0].split(" ");
-    if (dateParts.length < 2) continue;
-    var month = MONTHS[dateParts[0]], dayNum = parseInt(dateParts[1], 10);
-    if (!month || isNaN(dayNum)) continue;
+    // "Nov 20" (old) or "Fri Nov 20" (redesign), sometimes with a holiday glued on
+    // ("Thu Nov 26Thanksgiving"): take the month name and the day number after it.
+    var dm = /([A-Z][a-z]{2})\s+(\d{1,2})(?!\d)/.exec(cells[colDate]);
+    if (!dm || !MONTHS[dm[1]]) continue;
+    var month = MONTHS[dm[1]], dayNum = parseInt(dm[2], 10);
     if (prevMonth && month < prevMonth) year++;
     prevMonth = month;
 
-    var daily = parseInt(cells[3].replace(/[$,]/g, ""), 10) || 0;
+    var daily = parseInt(cells[colDaily].replace(/[$,]/g, ""), 10) || 0;
     if (daily <= 0) continue;
     results.push({
       date: year + "-" + String(month).padStart(2, "0") + "-" + String(dayNum).padStart(2, "0"),
       daily: daily,
-      cumulative: parseInt(cells[8].replace(/[$,]/g, ""), 10) || 0
+      cumulative: parseInt(cells[colToDate].replace(/[$,]/g, ""), 10) || 0
     });
   }
   return results;
