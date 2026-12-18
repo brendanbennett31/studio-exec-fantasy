@@ -70,7 +70,8 @@ is_admin), `weekly_bo_snapshots` / `weekly_poi_snapshots`, `daily_bo`, `gold_der
 - Apps Script once drifted from the repo and broke box office for days. Before editing in the
   Apps Script editor, compare it with `apps-script/`; after changing a `.gs` file, paste it in,
   Save, and if `GoldDerbyCombinedOddsScraper.gs` changed, deploy a new web app version
-  (Deploy → Manage deployments → edit → New version).
+  (Deploy → Manage deployments → edit → New version, never "New deployment": the email
+  approval buttons use the `WEBAPP_URL` Script Property, and a new deployment gets a new URL).
 - Local build: `npm install && npm run build` (uses `@babel/standalone` 7.23.9, same as Vercel).
 
 ## Working alongside the other maintainer

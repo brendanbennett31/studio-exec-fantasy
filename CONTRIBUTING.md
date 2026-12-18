@@ -42,7 +42,9 @@ except through a pull request.
 1. Open the "STUDIO EXE FANTASY" project, compare the editor's file with the repo's previous
    version (they must match before you paste), then paste the new version and Save.
 2. If `GoldDerbyCombinedOddsScraper.gs` changed, Deploy → Manage deployments → edit the web app
-   → New version (the email approval buttons run on it; the URL doesn't change).
+   → New version (the email approval buttons run on it; the URL doesn't change). Never use
+   "New deployment" for this: it makes a new URL. If a new deployment is ever unavoidable, paste
+   its URL into the `WEBAPP_URL` Script Property and run `checkSetup`.
 3. Run the changed function once from the editor and check the execution log.
 
 The script is bound to the "MASTER - STUDIO EXEC" sheet: anyone with Editor on the sheet opens it

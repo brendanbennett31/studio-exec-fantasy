@@ -54,6 +54,17 @@ var TMDB_API_KEY = ufSecret("TMDB_API_KEY");
 var UF_SUPABASE_URL = "https://fymkwkbatklfynnhxrsf.supabase.co";
 var UF_SUPABASE_KEY = ufSecret("SUPABASE_SERVICE_KEY");
 
+// The email approval web app's address. ScriptApp.getService().getUrl() can keep handing
+// back an archived deployment's dead URL after a new deployment is made (Nov 29 2026 to
+// Dec 18 2026 every approval button opened Drive's "unable to open the file" page), so the
+// WEBAPP_URL Script Property wins when it's set: paste the Active web app URL from
+// Deploy -> Manage deployments. checkSetup() (Triggers.gs) tests that the address answers.
+function sefWebAppUrl() {
+  var u = ufSecret("WEBAPP_URL");
+  if (u) return u;
+  try { return ScriptApp.getService().getUrl() || ""; } catch (e) { return ""; }
+}
+
 // Oscar-to-Oscar windows, matching universe.html's SEASONS constant.
 // Add a 2028 entry here (and to universe.html's SEASONS) once that
 // ceremony's window boundaries are known.
@@ -708,7 +719,7 @@ function processFilmRequests() {
   if (typeof gdBuildRequestEmail === "function") {
     // Styled email with one-click approve buttons (GoldDerbyCombinedOddsScraper.gs).
     var webAppUrl = "";
-    try { webAppUrl = ScriptApp.getService().getUrl() || ""; } catch (e) { webAppUrl = ""; }
+    webAppUrl = sefWebAppUrl();
     htmlBody = gdBuildRequestEmail(reqs, webAppUrl, new Date().getTime() + 30 * 86400000, appLeagueUrl);
   } else {
     htmlBody = "<div style=\"font-family:Arial,sans-serif;font-size:14px\">"
