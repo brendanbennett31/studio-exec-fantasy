@@ -82,8 +82,9 @@ function checkSetup() {
   if (url) {
     // An archived deployment answers 404 ("unable to open the file"); the live one answers 200.
     var w = UrlFetchApp.fetch(url, { muteHttpExceptions: true, followRedirects: true });
-    check("Email approval buttons open the web app", w.getResponseCode() === 200,
-      "HTTP " + w.getResponseCode() + " from " + url + ". Set Script Property WEBAPP_URL to the Active web app URL (Deploy -> Manage deployments)");
+    var live = w.getResponseCode() === 200;
+    check("Email approval buttons open the web app", live, "HTTP " + w.getResponseCode()
+      + (live ? "" : " from " + url + ". Set Script Property WEBAPP_URL to the Active web app URL (Deploy -> Manage deployments)"));
   }
   Logger.log(ok ? "ALL GOOD" : "Fix the FIX lines above, then run checkSetup again.");
 }
