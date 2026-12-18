@@ -77,9 +77,14 @@ function checkSetup() {
     check("TMDb accepts the API key", t.getResponseCode() === 200, "HTTP " + t.getResponseCode());
   }
   check("Time zone is America/Los_Angeles", Session.getScriptTimeZone() === "America/Los_Angeles", Session.getScriptTimeZone());
-  var url = "";
-  try { url = ScriptApp.getService().getUrl() || ""; } catch (e) { url = ""; }
-  check("Web app deployed (email approval buttons)", !!url, url ? "" : "Deploy -> New deployment -> Web app");
+  var url = sefWebAppUrl();
+  check("Web app deployed (email approval buttons)", !!url, url ? "" : "Deploy -> New deployment -> Web app, then put its URL in Script Property WEBAPP_URL");
+  if (url) {
+    // An archived deployment answers 404 ("unable to open the file"); the live one answers 200.
+    var w = UrlFetchApp.fetch(url, { muteHttpExceptions: true, followRedirects: true });
+    check("Email approval buttons open the web app", w.getResponseCode() === 200,
+      "HTTP " + w.getResponseCode() + " from " + url + ". Set Script Property WEBAPP_URL to the Active web app URL (Deploy -> Manage deployments)");
+  }
   Logger.log(ok ? "ALL GOOD" : "Fix the FIX lines above, then run checkSetup again.");
 }
 

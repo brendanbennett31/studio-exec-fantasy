@@ -93,3 +93,13 @@ attribute selectors in the page's CSS (search "Phones: readable text"). Pinch-zo
 The film scraper holds a title back until TMDb has its IMDb id, and skips obvious events and
 re-releases. Everything joins by IMDb id, and every non-film that slipped in (an NFL game, an F1
 race, a re-release) had none.
+
+### The approval emails use a stored web app address
+
+From Nov 29 to Dec 18 2026 every "Add this one" / "Skip" button in the film emails opened
+Drive's "unable to open the file" page. A new web app deployment had been made (instead of a
+new version of the existing one) and the old one archived, but `ScriptApp.getService().getUrl()`
+kept returning the archived deployment's address, which answers 404. Nothing alerted because
+the emails still sent. Now the address comes from the `WEBAPP_URL` Script Property
+(`sefWebAppUrl()`, falling back to `getUrl()`), and `checkSetup` fetches it and fails unless it
+answers 200.

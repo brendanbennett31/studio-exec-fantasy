@@ -335,9 +335,9 @@ function gdBuildEmail(added, review, mismatches, baseUrl, expMs) {
             : "");
         });
       } else {
-        inner += "<div style=\"margin-top:10px;font-size:13px;color:#a33\">No TMDb matches found &mdash; add it manually on the Universe page if it's real.</div>";
+        inner += "<div style=\"margin-top:10px;font-size:13px;color:#a33\">No TMDb matches found. Add it manually on the Universe page if it's real.</div>";
       }
-      if (baseUrl) inner += "<div style=\"margin-top:12px\">" + gdEmLink(gdLink(baseUrl, "skip", rv.title, "0", expMs), "Skip &mdash; don't add this film") + "</div>";
+      if (baseUrl) inner += "<div style=\"margin-top:12px\">" + gdEmLink(gdLink(baseUrl, "skip", rv.title, "0", expMs), "Skip: don't add this film") + "</div>";
       h += gdEmCard(inner, GD_C.GOLD);
     });
   }
@@ -378,7 +378,7 @@ function gdBuildRequestEmail(reqs, baseUrl, expMs, appLeagueUrl) {
         var btns = "";
         if (baseUrl) {
           if (t.in_universe_title && t.imdb_id) {
-            btns = gdEmButton(gdLink(baseUrl, "rlink", r.id, t.imdb_id, expMs), "Already in list &mdash; link", GD_C.GOLD);
+            btns = gdEmButton(gdLink(baseUrl, "rlink", r.id, t.imdb_id, expMs), "Already in list: link", GD_C.GOLD);
           } else {
             btns = gdEmButton(gdLink(baseUrl, "radd", r.id, t.tmdb_id, expMs), "Add this one", GD_C.GREEN)
               + gdEmLink(gdLink(baseUrl, "radd", r.id, t.tmdb_id, expMs, true), "Adjust title / date first");
@@ -387,7 +387,7 @@ function gdBuildRequestEmail(reqs, baseUrl, expMs, appLeagueUrl) {
         inner += gdCandBox(t, btns);
       });
     } else {
-      inner += "<div style=\"margin-top:10px;font-size:13px;color:#a33\">No TMDb matches found &mdash; may be a typo, or too obscure.</div>";
+      inner += "<div style=\"margin-top:10px;font-size:13px;color:#a33\">No TMDb matches found. It may be a typo, or too obscure.</div>";
     }
     if (baseUrl) {
       inner += "<div style=\"margin-top:12px;padding-top:10px;border-top:1px solid " + GD_C.LINE + "\">"
@@ -456,8 +456,7 @@ function gdSyncMissingFilms(rows, dryRun) {
   }
   if (!added.length && !review.length && !mismatches.length) { gdStateSet(state); Logger.log("No missing films to report."); return; }
 
-  var base = "";
-  try { base = ScriptApp.getService().getUrl() || ""; } catch (e) { base = ""; }
+  var base = sefWebAppUrl();
   var expMs = now.getTime() + GD_LINK_TTL_DAYS * 86400000;
   var to = UF_ADMIN_EMAIL || Session.getEffectiveUser().getEmail();
   var subject = "Studio Exec Fantasy: Gold Derby films "
@@ -657,8 +656,7 @@ function gdApprove(action, title, tmdbId, exp, sig, over) {
 // that's already in the Universe, so clicking it adds nothing ("already in the
 // Universe"); the Skip link only records a skip for a made-up title.
 function gdSendTestEmail() {
-  var base = "";
-  try { base = ScriptApp.getService().getUrl() || ""; } catch (e) { base = ""; }
+  var base = sefWebAppUrl();
   var expMs = new Date().getTime() + GD_LINK_TTL_DAYS * 86400000;
   var to = UF_ADMIN_EMAIL || Session.getEffectiveUser().getEmail();
   var html = gdBuildEmail(
